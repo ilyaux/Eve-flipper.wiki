@@ -9,11 +9,13 @@
 - [[Region Arbitrage]]
 - [[Contract Scanner]]
 - [[Route Trading]]
+- [[Industry Chain Optimizer]] 🆕
 - [[Watchlist]]
 
 ### Advanced
 - [[Metrics Reference]]
 - [[Scam Detection]]
+- [[Scan History]]
 - [[EVE SSO Login]]
 
 ### Development
