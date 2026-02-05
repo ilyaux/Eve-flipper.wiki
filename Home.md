@@ -21,6 +21,8 @@ EVE Flipper is a real-time market arbitrage scanner for EVE Online. It finds pro
 | [[Contract Scanner]] | Evaluate public contracts | Contract flippers |
 | [[Route Trading]] | Multi-hop trade routes | Efficient haulers |
 | [[Industry Chain Optimizer]] | Buy vs Build analysis 🆕 | Manufacturers |
+| [[War Tracker]] | Hot zones, demand, region opportunities (zkillboard) | War/conflict traders |
+| [[Execution Plan]] | Slippage, fill price, can-fill (order book simulation) | All (Route/Station/Industry) |
 | [[Watchlist]] | Track items with alerts | All traders |
 
 ## Features
@@ -57,6 +59,8 @@ EVE Flipper is a real-time market arbitrage scanner for EVE Online. It finds pro
 | Page | Contents |
 |------|----------|
 | [[Metrics Reference]] | All metrics explained (CTS, SDS, VWAP, etc.) |
+| [[War Tracker]] | Hot zones, demand data, region opportunities |
+| [[Execution Plan]] | Slippage, volume at best price, where it appears |
 | [[Scam Detection]] | How SDS identifies risky trades |
 | [[Configuration]] | Settings and customization |
 | [[API Reference]] | REST API for developers |

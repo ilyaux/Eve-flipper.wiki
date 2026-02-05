@@ -10,6 +10,8 @@
 - [[Contract Scanner]]
 - [[Route Trading]]
 - [[Industry Chain Optimizer]] 🆕
+- [[War Tracker]]
+- [[Execution Plan]]
 - [[Watchlist]]
 
 ### Advanced
