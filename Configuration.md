@@ -37,6 +37,27 @@ curl -X POST http://127.0.0.1:13370/api/config \
   -d '{"min_margin": 10, "cargo_capacity": 10000}'
 ```
 
+## Host and port
+
+By default the server binds to **127.0.0.1** (localhost only). To allow access from other devices — e.g. same LAN, Proxmox VM, or port forwarding — use the **`--host`** and **`--port`** flags:
+
+```bash
+# Listen on all interfaces (LAN, VM, remote access)
+./eve-flipper-linux-amd64 --host 0.0.0.0 --port 13370
+```
+
+| Flag | Default | Description |
+|------|---------|-------------|
+| `--host` | `127.0.0.1` | Bind address. Use `0.0.0.0` to accept connections from any interface. |
+| `--port` | `13370` | HTTP server port. |
+
+**Examples:**
+- Same machine only: `./eve-flipper` (default)
+- Access from LAN: `./eve-flipper --host 0.0.0.0` then open `http://<your-PC-IP>:13370`
+- Custom port: `./eve-flipper --port 8080`
+
+**Security:** If you expose the app (e.g. with port forwarding), ensure only trusted users can reach it. The default `127.0.0.1` is for local use only.
+
 ## Fee Configuration
 
 ### Sales Tax
