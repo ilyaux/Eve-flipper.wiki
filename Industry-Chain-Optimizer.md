@@ -81,12 +81,21 @@ Where:
 3. **Structure bonuses** - Engineering complexes give 1-4.2% material reduction
 4. **Deep chains** - Capital ships have many intermediate components - each level compounds savings
 
+## Execution Plan Integration
+
+From the Shopping List, click the **📊** button on any material to open the Execution Plan:
+- See actual fill price for the quantity you need
+- Check if the order book has enough depth
+- Estimate slippage for large material purchases
+
+See [[Execution Plan]] for details.
+
 ## Limitations
 
-- **Faction/Pirate ships** - Cannot be manufactured (no blueprint)
-- **T2 items** - Invention not yet supported
-- **Reactions** - Moon goo reactions partially supported
-- **Price accuracy** - Uses Jita sell orders, actual prices may vary
+- **Faction/Pirate ships** — Cannot be manufactured (no blueprint)
+- **T2 items** — Invention not yet supported
+- **Reactions** — Moon goo reactions partially supported
+- **Price accuracy** — Uses Jita sell orders, actual prices may vary
 
 ## API Endpoints
 

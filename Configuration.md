@@ -117,6 +117,42 @@ Station Trading Pro has additional configuration options:
 | **Limit Sell to P.High** | Off | Don't sell above historical high +10% |
 | **Flag Extreme Prices** | On | Mark unusual prices |
 
+## Presets
+
+Presets let you save and load parameter configurations per tab. They are stored in your browser's `localStorage`.
+
+### How Presets Work
+
+- Each tab (Radius, Region, Station, Contracts, Route) has its own set of presets
+- Active preset selection persists across page reloads
+- Presets can be imported/exported as JSON files for sharing
+
+### Built-in Presets (Station Trading)
+
+| Preset | Description |
+|--------|-------------|
+| **Normal** | Balanced settings for everyday use |
+| **Aggressive** | Lower thresholds, more results |
+
+### Custom Presets
+
+1. Adjust parameters to your liking
+2. Click the preset dropdown, then **"Save as preset"**
+3. Give it a name — done!
+
+### Import / Export
+
+- **Export** — Download all presets for a tab as JSON
+- **Import** — Load presets from a JSON file (merges with existing)
+
+### Persistence
+
+| What | Where | Persists |
+|------|-------|----------|
+| Active tab | `localStorage` | Page reload |
+| Active preset per tab | `localStorage` | Page reload |
+| Preset definitions | `localStorage` | Page reload |
+
 ## Database Location
 
 All data is stored in `flipper.db` in the working directory:
@@ -133,8 +169,9 @@ Eve-flipper/
 | Table | Purpose |
 |-------|---------|
 | `config` | Application settings |
-| `watchlist` | Tracked items |
-| `scan_history` | Recent scan results |
+| `watchlist` | Tracked items and alert thresholds |
+| `scan_history` | Scan parameters, timestamps, and results |
+| `route_results` | Detailed route waypoints and hop data |
 | `market_cache` | Cached market data |
 | `sde_types` | Item type data |
 | `sde_systems` | System data |

@@ -20,49 +20,54 @@ EVE Flipper is a real-time market arbitrage scanner for EVE Online. It finds pro
 | [[Region Arbitrage]] | Cross-region price differences | Long-haul traders |
 | [[Contract Scanner]] | Evaluate public contracts | Contract flippers |
 | [[Route Trading]] | Multi-hop trade routes | Efficient haulers |
-| [[Industry Chain Optimizer]] | Buy vs Build analysis 🆕 | Manufacturers |
-| [[War Tracker]] | Hot zones, demand, region opportunities (zkillboard) | War/conflict traders |
-| [[Execution Plan]] | Slippage, fill price, can-fill (order book simulation) | All (Route/Station/Industry) |
-| [[Watchlist]] | Track items with alerts | All traders |
+| [[Industry Chain Optimizer]] | Buy vs Build analysis | Manufacturers |
+| [[War Tracker]] | Hot zones, demand, region opportunities | War/conflict traders |
+| [[Execution Plan]] | Slippage, fill price, order book simulation | All traders |
+| [[Watchlist]] | Track items with alerts, search, import/export | All traders |
 
 ## Features
 
 ### Market Analysis
 - Real-time price data from ESI
 - Profit calculations after taxes and fees
-- Volume and liquidity metrics
-- Historical price analysis
+- Volume and liquidity metrics (CTS, SDS, PVI, OBDS, CI)
+- Historical price analysis (VWAP, Period ROI)
 
 ### Risk Management
 - **[[Scam Detection]]** — VWAP-based risk scoring, bait order detection
-- **[[Metrics Reference]]** — CTS, VWAP, PVI, OBDS explained
+- **[[Metrics Reference]]** — CTS, VWAP, PVI, OBDS, CI explained
 - Price deviation alerts
 - Competition indicators
 
-### Industry Analysis 🆕
+### Industry Analysis
 - **[[Industry Chain Optimizer]]** — Compare "buy ready" vs "produce yourself"
-- Material tree with buy/build decisions
+- Material tree with buy/build decisions per component
 - Job cost calculations with system cost index
-- Shopping list generation
+- Shopping list generation with Execution Plan integration
 
 ### Character Integration
 - **[[EVE SSO Login]]** — View your orders, wallet, transactions, skills
+- **Portfolio P&L Dashboard** — Daily/cumulative profit, ROI, win rate, top items
+- **Portfolio Risk Assessment** — VaR, Expected Shortfall, risk score
+- **Undercut Monitor** — See your position vs competitors, order book depth
 - Skills-based fee calculations
-- Personalized recommendations
 
-### History & Workflow
-- **[[Scan History]]** — Save and restore previous scan results
+### Presets & Workflow
+- **Preset System** — Save, load, and manage parameter presets per tab
+- **[[Scan History]]** — Save and restore previous scan results for all scan types
+- **[[Watchlist]]** — Track items with alerts, search, sort, import/export
+- **Tab Persistence** — Active tab and preset survive page reload
 - Keyboard shortcuts (Ctrl+S, Alt+1-5, etc.)
 
 ## Reference
 
 | Page | Contents |
 |------|----------|
-| [[Metrics Reference]] | All metrics explained (CTS, SDS, VWAP, etc.) |
+| [[Metrics Reference]] | All metrics explained (CTS, SDS, VWAP, CI, etc.) |
 | [[War Tracker]] | Hot zones, demand data, region opportunities |
 | [[Execution Plan]] | Slippage, volume at best price, where it appears |
 | [[Scam Detection]] | How SDS identifies risky trades |
-| [[Configuration]] | Settings and customization |
+| [[Configuration]] | Settings, presets, and customization |
 | [[API Reference]] | REST API for developers |
 | [[Building from Source]] | Compile from source code |
 
@@ -93,8 +98,9 @@ EVE Flipper is a real-time market arbitrage scanner for EVE Online. It finds pro
 ### Advanced
 1. Master **Region Arbitrage** for big profits
 2. Use **Contract Scanner** for unique opportunities
-3. Optimize with **Risk Profile** filters
-4. Build API integrations
+3. Check **War Tracker** for conflict-zone trading
+4. Use **Execution Plan** to optimize large orders
+5. Monitor your **P&L Dashboard** and **Risk Profile**
 
 ## Support
 

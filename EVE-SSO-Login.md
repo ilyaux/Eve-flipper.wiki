@@ -1,6 +1,6 @@
 # EVE SSO Login
 
-EVE Flipper supports **EVE Single Sign-On (SSO)** to access your character data. This enables personalized features like viewing your active market orders, wallet balance, and trading skills.
+EVE Flipper supports **EVE Single Sign-On (SSO)** to access your character data. This enables personalized features like viewing your active market orders, wallet balance, trading skills, P&L analytics, and risk assessment.
 
 ## What is EVE SSO?
 
@@ -13,16 +13,17 @@ When you log in, EVE Flipper requests these **scopes** (permissions):
 | Scope | Data Access |
 |-------|-------------|
 | `esi-markets.read_character_orders.v1` | Your active market orders |
-| `esi-wallet.read_character_wallet.v1` | Wallet balance |
+| `esi-wallet.read_character_wallet.v1` | Wallet balance and transactions |
 | `esi-skills.read_skills.v1` | Skills (for fee calculations) |
+| `esi-location.read_location.v1` | Current character location |
 
 **EVE Flipper CANNOT:**
-- ❌ Access your password
-- ❌ Make transactions on your behalf
-- ❌ Modify your orders
-- ❌ Send ISK or items
-- ❌ Access mail or contracts
-- ❌ See other characters on account
+- Access your password
+- Make transactions on your behalf
+- Modify your orders
+- Send ISK or items
+- Access mail or contracts
+- See other characters on account
 
 ## How to Log In
 
@@ -40,23 +41,48 @@ You'll be redirected to CCP's login page:
 
 ### Step 3: Return to EVE Flipper
 
-After authorization, you'll be redirected back to EVE Flipper. Your character name will appear in the top-right corner.
+After authorization, you'll be redirected back to EVE Flipper. Your character portrait will appear in the top-right corner.
 
 ## Features Enabled by SSO
 
-### Your Market Orders
+See [[Character Popup]] for full details on each tab.
 
-View your active buy and sell orders:
-- Order price and quantity
-- Time remaining
-- Station location
-- Estimated profit
+### Character Popup
 
-### Wallet Balance
+Click your character portrait to open the popup with these tabs:
 
-See your current ISK balance to:
-- Know your trading capital
-- Plan purchases accordingly
+| Tab | Description |
+|-----|-------------|
+| **Overview** | Wallet, escrow, net worth, recent activity |
+| **Active Orders** | Buy/sell orders with Undercut Monitor |
+| **Order History** | Completed and cancelled orders with search |
+| **Transactions** | Buy/sell wallet transactions with search |
+| **P&L** | Profit & Loss dashboard with charts (7d/30d/90d/180d) |
+| **Risk** | Portfolio risk score, VaR 99%, Expected Shortfall |
+
+### Undercut Monitor
+
+Available on the Active Orders tab — click any order to see:
+- Your position in the order book (#1, #2, etc.)
+- Competitor prices vs your price
+- Suggested "penny undercut" price
+- Order book depth (top 5 levels)
+
+### Portfolio P&L Dashboard
+
+Built from your wallet transactions:
+- Daily profit/loss bars (green/red)
+- Cumulative P&L line
+- Total ROI%, win rate, best/worst day
+- Top profitable and losing items
+
+### Portfolio Risk Assessment
+
+Based on 180 days of trading history:
+- Risk score (0-100 scale)
+- Value-at-Risk (99% confidence)
+- Expected Shortfall (tail risk)
+- Low sample warning when < 20 trading days
 
 ### Skills Information
 
@@ -132,6 +158,7 @@ EVE Flipper is a **local application**:
 - All data stays on your computer
 - No data is sent to external servers
 - Character data is only fetched from ESI
+- Transaction cache (2 min TTL) is stored locally
 
 ## API Endpoints
 
@@ -143,17 +170,11 @@ For developers:
 | `GET /api/auth/callback` | OAuth callback (internal) |
 | `GET /api/auth/status` | Check login status |
 | `POST /api/auth/logout` | Clear session |
-| `GET /api/auth/character` | Get character data |
-
-### Status Response
-
-```json
-{
-  "logged_in": true,
-  "character_id": 123456789,
-  "character_name": "Your Character"
-}
-```
+| `GET /api/auth/character` | Get character data (all tabs) |
+| `GET /api/auth/portfolio?period=30d` | P&L for given period |
+| `GET /api/auth/portfolio/risk` | Risk assessment |
+| `GET /api/auth/undercuts` | Undercut analysis |
+| `GET /api/auth/location` | Current character location |
 
 ### Character Data Response
 
@@ -163,6 +184,8 @@ For developers:
   "character_name": "Your Character",
   "wallet_balance": 1500000000,
   "orders": [...],
+  "order_history": [...],
+  "transactions": [...],
   "skills": {
     "accounting": 5,
     "broker_relations": 4,
@@ -173,6 +196,7 @@ For developers:
 
 ## See Also
 
+- [[Character Popup]] — Full character dashboard documentation
 - [[Configuration]] — Setting up fee rates
 - [[Station Trading]] — Using orders data
 - [[API Reference]] — Full API documentation

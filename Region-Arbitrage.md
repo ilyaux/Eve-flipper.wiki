@@ -24,7 +24,11 @@ Region Arbitrage (Multi-Region Scan) finds profitable opportunities across **ent
 
 ### Step 1: Select Home Region
 
-Choose your starting region. This is where you'll buy items.
+Choose your starting region. This is where you'll buy items. You can also set a **Target Region** to focus the scan.
+
+**Region search** supports:
+- Typing a **region name** (e.g. "Domain", "The Forge")
+- Typing a **system name** (e.g. "Jita", "Amarr") — the autocomplete will show the region that contains that system
 
 **Major trade hubs by region:**
 | Region | Hub | Station |

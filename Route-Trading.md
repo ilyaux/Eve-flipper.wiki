@@ -63,11 +63,11 @@ Profit/Jump: 957,447 ISK
 
 | Column | Description |
 |--------|-------------|
-| **From → To** | Station pair |
+| **From → To** | Station pair (full station names resolved) |
 | **Item** | What to trade |
-| **Buy/Sell** | Prices |
-| **Profit** | This leg's profit |
-| **Jumps** | Distance |
+| **Buy/Sell** | Prices (broker fees included) |
+| **Profit** | This leg's profit after all fees |
+| **Jumps** | Distance between stations |
 
 ### Sorting Routes
 
@@ -184,8 +184,17 @@ ISK/Hour = Total Profit / (Travel Time + Trading Time)
 - Trading time: 10 minutes
 - ISK/Hour: 50M / 0.58 hours = ~86M ISK/hour
 
+## History
+
+Route results are automatically saved to [[Scan History]]. You can reload past routes from the history panel — both the route parameters and the full waypoint data are restored.
+
+## Execution Plan
+
+Click the **📊** button on any hop to open the Execution Plan for that leg. See [[Execution Plan]] for details on fill price simulation, slippage, and volume depth.
+
 ## See Also
 
 - [[Radius Scan]] — Single-hop trading
 - [[Region Arbitrage]] — Long-distance trading
 - [[Station Trading]] — No-travel trading
+- [[Execution Plan]] — Fill price and slippage analysis

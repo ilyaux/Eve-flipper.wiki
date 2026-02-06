@@ -68,6 +68,9 @@ The scanner will find items where you can:
 - [[Station Trading]] — Learn same-station trading
 - [[Metrics Reference]] — Understand all the numbers
 - [[Scam Detection]] — Avoid risky trades
+- [[EVE SSO Login]] — Connect your character for P&L, orders, and undercut monitoring
+- [[War Tracker]] — Find opportunities in conflict zones
+- [[Watchlist]] — Track your favorite items with alerts
 
 ## Troubleshooting
 

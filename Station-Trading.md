@@ -13,6 +13,25 @@ EVE Flipper's Station Trading Pro module provides EVE Guru-style analytics to he
 
 **Your profit** = Sell price - Buy price - Broker fees - Sales tax
 
+## Presets
+
+Station Trading supports **presets** — saved configurations that you can quickly switch between.
+
+| Preset | Description |
+|--------|-------------|
+| **Normal** | Balanced filters for everyday use |
+| **Aggressive** | Lower thresholds — more results, higher risk |
+| **Custom** | Create your own with any combination of filters |
+
+### Managing Presets
+- Click the **preset dropdown** above the parameters panel
+- **Create** — Set your filters, then "Save as preset"
+- **Apply** — Select a preset to instantly load its parameters
+- **Delete** — Remove presets you no longer need
+- **Import / Export** — Share presets as JSON files
+
+Presets are **tab-aware** — Station Trading presets don't interfere with Radius or Region presets. Your active preset is remembered across page reloads.
+
 ## Using Station Trading Pro
 
 ### 1. Select a Station
@@ -99,7 +118,25 @@ Profit = Sell Revenue - Buy Cost
 - ❌ Avoid items with **PVI > 30%** — prices are too volatile
 - ❌ Skip items with **B v S < 0.3** — more sellers than buyers means competition
 
+## Execution Plan Integration
+
+Click the **📊** button on any result row to open the **Station Execution Calculator**:
+
+- Limit order fill simulation at current bid/ask
+- Broker fee and sales tax applied to profit calculation
+- When history is available: Kyle's λ (linear impact), η (sqrt impact), n* (TWAP slices)
+
+See [[Execution Plan]] for details.
+
+## Undercut Monitor
+
+If you're logged in ([[EVE SSO Login]]), your **active orders** are compared to station results. Click an order on the [[Character Popup]] to see:
+- Your position (#1, #2, etc.)
+- Competitors at each price level
+- Suggested penny-undercut price
+
 ## See Also
 
 - [[Metrics Reference]] — Detailed explanation of all metrics
 - [[Scam Detection]] — How SDS identifies risky orders
+- [[Character Popup]] — Undercut Monitor and P&L

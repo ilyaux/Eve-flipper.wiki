@@ -1,43 +1,90 @@
 # Scan History
 
-Save and restore previous scan results for later analysis.
+Save, browse, and restore previous scan results for later analysis.
 
 ## Overview
 
-Scan History automatically saves your scan results so you can:
-- Review past opportunities
-- Compare price changes over time
+Scan History automatically saves every scan you run so you can:
+- Review past opportunities and compare prices over time
 - Resume interrupted sessions
+- Load old results directly back into the active tab
 
 ## Accessing History
 
-Click the **History** button in the top navigation bar to open the history panel.
+Click the **History** button (clock icon) in the top navigation bar to open the history panel.
+
+## Saved Scan Types
+
+History is saved for all scan types:
+
+| Scan Type | Saved Data |
+|-----------|------------|
+| **Radius** | System, radius, items found, margins, CTS |
+| **Region** | Source/target regions, items found, margins |
+| **Contracts** | Region, contract details, estimated profit |
+| **Station** | Station name, items found, margins, CTS |
+| **Route** | Hops, total profit, route waypoints |
 
 ## Features
 
-### Saved Information
+### Tab-Specific Previews
 
-Each history entry includes:
-- Scan type (Radius, Region, Contracts, Station)
-- Timestamp
-- System/parameters used
-- Number of results
-- Full result data
+Each history entry shows a preview tailored to the scan type:
+
+- **Flip / Region** — Top items with margin % and CTS score
+- **Station** — Top items with margin % and daily volume
+- **Contracts** — Top contracts with profit and contract type
+- **Route** — Hops count, total profit, and route summary
+
+### Search
+
+Use the search input at the top to filter entries by system name, region, or any visible text.
+
+### Load to Tab
+
+For **Station** and **Route** scans, clicking **"Load"** on a history entry will:
+1. Restore the scan parameters to the corresponding tab
+2. Display the original results in the results table
+3. Switch to the correct tab automatically
+
+For other scan types, only the parameters are restored and you can re-run the scan.
+
+### Pagination
+
+History loads in batches. Click **"Load More"** at the bottom to fetch the next page of results.
 
 ### Actions
 
 | Action | Description |
 |--------|-------------|
-| **Load** | Restore scan results to the current tab |
-| **Delete** | Remove a single history entry |
+| **Load** | Restore results and parameters to the active tab |
+| **Delete** | Remove a single history entry (with confirmation) |
 | **Clear Old** | Remove entries older than 24 hours |
+
+### Toast Notifications
+
+Actions provide visual feedback via toast messages:
+- "Results loaded" when loading a history entry
+- Error messages if loading or deleting fails
 
 ## Storage
 
-History is stored in the local SQLite database (`data/eve-flipper.db`) and persists between sessions.
+History is stored in the local SQLite database (`flipper.db`). Tables:
+
+| Table | Purpose |
+|-------|---------|
+| `scan_history` | Scan parameters, timestamp, result count |
+| `route_results` | Detailed route waypoints and hop data |
+
+Deleting or clearing history also cleans up associated route results.
 
 ## Tips
 
-- Results are snapshots - prices may have changed since the scan
+- Results are **snapshots** — prices may have changed since the scan
 - Use history to track how opportunities evolve over time
 - Clear old entries periodically to save disk space
+- Station and Route results can be loaded back for immediate review
+
+---
+
+[← Back to Home](Home)

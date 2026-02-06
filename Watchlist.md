@@ -4,7 +4,7 @@ The Watchlist lets you **track specific items** and set up **margin alerts**. Wh
 
 ## How It Works
 
-1. **Add items** you want to track
+1. **Add items** you want to track (from scan results or manually)
 2. **Set margin thresholds** for each item
 3. **View real-time status** on the Watchlist tab
 4. **Get alerts** when margins exceed your thresholds
@@ -15,8 +15,8 @@ The Watchlist lets you **track specific items** and set up **margin alerts**. Wh
 
 **From scan results:**
 1. Run any scan (Radius, Station, Region, etc.)
-2. Find an item you want to track
-3. Click the **"+"** button or **"Add to Watchlist"**
+2. Right-click an item or click the **"+"** button
+3. The item is added to your watchlist with a default threshold
 
 **Manually:**
 1. Go to the **Watchlist** tab
@@ -25,14 +25,24 @@ The Watchlist lets you **track specific items** and set up **margin alerts**. Wh
 4. Set your alert threshold
 5. Click **"Add"**
 
+A toast notification confirms: "Item added to watchlist."
+
+### Search & Sort
+
+The watchlist includes a **search input** to filter items by name. You can also **sort** the list by:
+- Name
+- Current Margin
+- Threshold
+- Status (above/below threshold)
+
 ### Setting Alert Thresholds
 
 Each item has a **minimum margin alert**:
 
 | Threshold | Meaning |
 |-----------|---------|
-| 5% | Alert when margin ≥ 5% |
-| 10% | Alert when margin ≥ 10% |
+| 5% | Alert when margin >= 5% |
+| 10% | Alert when margin >= 10% |
 | 20% | Conservative — only big margins |
 
 **Tip:** Set different thresholds based on item volatility and your risk tolerance.
@@ -46,29 +56,34 @@ The Watchlist shows:
 | **Item** | Item name |
 | **Current Margin** | Live margin percentage |
 | **Alert Threshold** | Your set minimum |
-| **Status** | 🟢 Above threshold / 🔴 Below |
+| **Status** | Above threshold / Below threshold |
 | **Buy Price** | Current best buy |
 | **Sell Price** | Current best sell |
 | **Daily Volume** | Trading activity |
 
-### Editing Thresholds
-
-1. Click on an item in your watchlist
-2. Adjust the **alert threshold** slider
-3. Click **"Save"**
-
 ### Removing Items
 
-1. Click the **"×"** or **"Remove"** button
-2. Confirm removal
+1. Click the **"x"** or **"Remove"** button
+2. A **confirmation dialog** asks you to confirm before deleting
 
-## Alert Indicators
+### Import & Export
 
-| Status | Meaning | Action |
-|--------|---------|--------|
-| 🟢 **Green** | Margin above threshold | Consider trading |
-| 🟡 **Yellow** | Close to threshold | Monitor |
-| 🔴 **Red** | Below threshold | Wait |
+**Export:**
+- Click **"Export"** to download your watchlist as a JSON file
+- Includes item IDs, names, thresholds, and dates added
+
+**Import:**
+- Click **"Import"** and select a previously exported JSON file
+- Items are merged with your current watchlist (duplicates are skipped)
+
+## Toast Notifications
+
+All actions show brief feedback:
+- "Item added to watchlist"
+- "Item removed from watchlist"
+- "Watchlist exported"
+- "Watchlist imported (N items)"
+- Error messages if something goes wrong
 
 ## Use Cases
 
@@ -124,7 +139,6 @@ Monitor items without active trading:
 ## Data Refresh
 
 The Watchlist refreshes:
-- **Automatically** — Every few minutes when tab is active
 - **Manually** — Click **"Refresh"** button
 - **On scan** — Updates when you run any scan
 
@@ -140,23 +154,24 @@ Your watchlist is stored locally in the SQLite database (`flipper.db`). It persi
 Developers can access the watchlist via REST API:
 
 ```
-GET  /api/watchlist          — Get all items
-POST /api/watchlist          — Add item
-PUT  /api/watchlist/{typeID} — Update threshold
-DELETE /api/watchlist/{typeID} — Remove item
+GET    /api/watchlist           — Get all items
+POST   /api/watchlist           — Add item
+PUT    /api/watchlist/{typeID}  — Update threshold
+DELETE /api/watchlist/{typeID}  — Remove item
 ```
 
 See [[API Reference]] for details.
 
 ## Tips
 
-### Do's ✅
+### Do's
 - **Start small** — 10-20 items max
 - **Review regularly** — Remove items you no longer trade
 - **Adjust thresholds** — Based on market conditions
-- **Use for research** — Track before trading
+- **Use import/export** — Back up and share your watchlist
+- **Use search** — Quickly find items in a long list
 
-### Don'ts ❌
+### Don'ts
 - **Don't add everything** — Focus on actionable items
 - **Don't ignore low-margin alerts** — They indicate competition
 - **Don't forget to check** — Alerts only work if you look

@@ -299,7 +299,7 @@ Log out and clear session.
 
 ### GET /api/auth/character
 
-Get character info (requires login).
+Get character info — all data fetched in parallel (requires login).
 
 **Response:**
 ```json
@@ -308,9 +308,128 @@ Get character info (requires login).
   "character_name": "Your Character",
   "wallet_balance": 1500000000,
   "orders": [...],
+  "order_history": [...],
+  "transactions": [...],
   "skills": {...}
 }
 ```
+
+### GET /api/auth/portfolio
+
+Get portfolio P&L analysis.
+
+**Query Parameters:**
+- `period` — Time window: `7d`, `30d`, `90d`, `180d` (default: `30d`)
+
+**Response:** Portfolio summary with daily P&L, cumulative totals, top items. Cached for 2 minutes.
+
+### GET /api/auth/portfolio/risk
+
+Get portfolio risk assessment.
+
+**Response:**
+```json
+{
+  "risk_score": 42,
+  "risk_level": "balanced",
+  "worst_day_loss": -15000000,
+  "var_99": -8500000,
+  "es_99": -12000000,
+  "typical_daily_pnl": 3200000,
+  "capacity_multiplier": 2.5,
+  "low_sample": false
+}
+```
+
+### GET /api/auth/undercuts
+
+Get undercut analysis for active orders.
+
+**Response:** Array of order undercut positions and competitor data.
+
+### GET /api/auth/location
+
+Get current character location.
+
+**Response:**
+```json
+{
+  "solar_system_id": 30000142,
+  "solar_system_name": "Jita"
+}
+```
+
+## Industry
+
+### POST /api/industry/analyze
+
+Analyze a production chain. Streams NDJSON progress and results.
+
+**Request:**
+```json
+{
+  "type_id": 24690,
+  "runs": 1,
+  "me": 10,
+  "te": 20,
+  "system_name": "Jita",
+  "facility_tax": 0,
+  "structure_bonus": 1
+}
+```
+
+### GET /api/industry/search
+
+Search for buildable items.
+
+**Query Parameters:**
+- `q` — Search query (item name)
+
+### GET /api/industry/systems
+
+Get all systems with manufacturing cost indices.
+
+### GET /api/industry/status
+
+Debug endpoint — returns loaded blueprint count and SDE status.
+
+---
+
+## War Tracker / Demand
+
+### GET /api/demand/refresh
+
+Refresh demand data from Zkillboard. Streams NDJSON progress.
+
+### GET /api/demand/hotzones
+
+Get current hot zones ranked by kill activity.
+
+### GET /api/demand/region/{regionID}
+
+Get trade opportunities for a specific region (ships, modules, ammo in demand).
+
+---
+
+## Execution Plan
+
+### POST /api/execution/plan
+
+Simulate order book fill for a given item and quantity.
+
+**Request:**
+```json
+{
+  "type_id": 34,
+  "region_id": 10000002,
+  "quantity": 1000000,
+  "is_buy": true,
+  "sales_tax": 8,
+  "broker_fee": 3
+}
+```
+
+**Response:** Best price, expected price, slippage %, total ISK, can fill, book depth.
 
 ---
 
@@ -354,6 +473,7 @@ Get character info (requires login).
   VWAP: number          // Volume-Weighted Avg Price
   PVI: number           // Price Volatility Index
   OBDS: number          // Order Book Depth Score
+  CI: number            // Competition Index
   IsHighRiskFlag: boolean
   IsExtremePriceFlag: boolean
 }

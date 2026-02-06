@@ -150,6 +150,13 @@ Number of competing orders, with extra weight for "0.01 ISK wars."
 CI = Order Count + (Tight Spread Orders × 2)
 ```
 
+**Interpretation:**
+| CI Range | Meaning |
+|----------|---------|
+| **< 5** | Low competition — relaxed, fewer updates needed |
+| **5-15** | Moderate — expect occasional undercutting |
+| **> 15** | High — aggressive market, frequent relisting needed |
+
 High CI means you'll need to update your orders frequently (paying relist fees).
 
 ---
@@ -199,7 +206,44 @@ Now ROI = Total Profit / Capital Required × 100
 
 ---
 
+## Portfolio & Risk Metrics
+
+These metrics are available on the [[Character Popup]] **Risk** tab when logged in via [[EVE SSO Login]].
+
+### Risk Score
+
+**Range:** 0-100 (lower is better)
+
+A composite measure of your overall portfolio risk based on loss volatility and worst-day outcomes.
+
+| Range | Level | Color |
+|-------|-------|-------|
+| 0-30 | Safe | Green |
+| 31-60 | Balanced | Amber |
+| 61-100 | High | Red |
+
+### VaR 99% — Value at Risk
+
+The maximum daily loss you would expect 99% of the time. In other words, on 99 out of 100 trading days, your loss should stay within this amount.
+
+### ES 99% — Expected Shortfall
+
+The average loss on the **worst 1% of days**. This captures "tail risk" — how bad things get when they go really bad.
+
+### Worst Day Loss
+
+Your single largest daily loss (in ISK) within the analysis period.
+
+### Capacity Multiplier
+
+How much more capital you could deploy while keeping the same risk level.
+
+> **Low sample warning:** When fewer than 20 trading days are available, VaR and ES are flagged as rough estimates.
+
+---
+
 ## See Also
 
 - [[Station Trading]] — How to use these metrics
 - [[Scam Detection]] — Detailed SDS explanation
+- [[Character Popup]] — P&L and Risk dashboards
