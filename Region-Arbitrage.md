@@ -24,7 +24,11 @@ Region Arbitrage (Multi-Region Scan) finds profitable opportunities across **ent
 
 ### Step 1: Select Home Region
 
-Choose your starting region. This is where you'll buy items. You can also set a **Target Region** to focus the scan.
+Choose your starting region. This is where you'll buy items.
+
+### Target Region (Optional)
+
+Set a **Target Region** to focus the scan on a specific destination. When set, the scanner only compares your home region against the target, significantly reducing scan time.
 
 **Region search** supports:
 - Typing a **region name** (e.g. "Domain", "The Forge")
@@ -46,7 +50,6 @@ Choose your starting region. This is where you'll buy items. You can also set a 
 | **Min Margin %** | Minimum profit after fees | 10-15% |
 | **Sales Tax %** | Your sales tax rate | 8% |
 | **Min Daily Volume** | Filter illiquid items | 5+ |
-| **Max Results** | Limit output | 100-250 |
 
 ### Step 3: Run Scan
 

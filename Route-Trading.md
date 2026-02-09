@@ -37,7 +37,7 @@ Enter your starting location. The route will begin here.
 | **Max Hops** | Maximum route length | 5-7 |
 | **Cargo Capacity** | Your ship's cargo | Ship dependent |
 | **Min Margin %** | Per-trade minimum margin | 5% |
-| **Max Results** | Number of routes to find | 20-50 |
+| **Min Route Security** | Minimum security rating for route (0.45 = highsec only) | 0.45 |
 
 ### Step 3: Run Route Search
 

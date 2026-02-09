@@ -85,6 +85,8 @@ Deleting or clearing history also cleans up associated route results.
 - Clear old entries periodically to save disk space
 - Station and Route results can be loaded back for immediate review
 
----
+## See Also
 
-[← Back to Home](Home)
+- [[Configuration]] — Settings and presets
+- [[Station Trading]] — Station trading workflow
+- [[Route Trading]] — Multi-hop route results

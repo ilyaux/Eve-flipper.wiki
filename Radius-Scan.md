@@ -67,15 +67,17 @@ Enter your ship's cargo capacity in m³. This determines how many units of each 
 | **Min Margin %** | Minimum profit percentage | 5-10% |
 | **Sales Tax %** | Your sales tax rate | 8% (default) |
 | **Min Daily Volume** | Filter illiquid items | 10+ |
-| **Max Results** | Limit results | 100-500 |
 
 ### Step 5: Scan!
 
 Click **"Scan"** and wait for results. The scanner will:
-1. Fetch market orders from ESI
-2. Calculate routes between stations
-3. Compute profits after taxes
-4. Sort by profitability
+1. Fetch market orders from ESI for all regions in your radius
+2. Perform a **full sell x buy crossjoin** with **location dedup** — collapsing orders to best price per location for maximum speed
+3. Calculate routes between stations using BFS pathfinding
+4. Enrich results with market history (daily volume, price trends, competitors)
+5. Compute profits after taxes and sort by profitability
+
+All matching results are returned (up to a safety cap of 5,000).
 
 ## Understanding Results
 
@@ -92,6 +94,9 @@ Click **"Scan"** and wait for results. The scanner will:
 | **Buy → Sell** | Station names |
 | **Jumps** | Total jumps (buy + sell legs) |
 | **Volume** | Daily market volume |
+| **Daily Profit** | Estimated daily profit accounting for competitors (harmonic share model) |
+| **Velocity** | How quickly the item sells (turnover indicator) |
+| **Competitors** | Number of buy/sell competitors at each station |
 
 ### Sorting Options
 

@@ -56,7 +56,7 @@ Presets are **tab-aware** — Station Trading presets don't interfere with Radiu
 |--------|-------------|-------------|
 | **Period (days)** | Historical analysis window | 90 |
 | **Min Period ROI** | Minimum historical profitability | 15%+ |
-| **Max PVI** | Maximum price volatility | 25% |
+| **Max DRVI** | Maximum daily range volatility | 25% |
 | **Max SDS** | Maximum scam score | 50 |
 
 #### B v S & Limits (collapsed)
@@ -78,11 +78,13 @@ Results are sorted by **CTS (Composite Trading Score)** by default — a weighte
 | **CTS** | Overall quality score (0-100). Green = good, Red = risky |
 | **Profit/Unit** | ISK profit per single item after fees |
 | **Margin %** | Profit as percentage of investment |
-| **P.ROI %** | Historical Period ROI (90 days) |
+| **P.ROI %** | SpreadROI — realistic spread profitability (90 days) |
 | **Buy/Day** | Average daily volume (demand) |
 | **B v S** | Buy vs Sell ratio (>1 = more buyers) |
 | **D.O.S.** | Days of Supply (lower = faster turnover) |
 | **SDS** | Scam Detection Score (lower = safer) |
+
+> **Note:** All scan results are returned without artificial limits — the engine returns every match that passes your filters, up to a safety cap of 5000 results.
 
 #### Risk Indicators
 
@@ -117,6 +119,17 @@ Profit = Sell Revenue - Buy Cost
 - ❌ Don't trust items with **SDS ≥ 50** without manual verification
 - ❌ Avoid items with **PVI > 30%** — prices are too volatile
 - ❌ Skip items with **B v S < 0.3** — more sellers than buyers means competition
+
+## Player Structures
+
+Station Trading supports **player-owned structures** (Citadels, Engineering Complexes, etc.) in addition to NPC stations:
+
+- Toggle **"Include Structures"** to scan player structures alongside NPC stations
+- Requires [[EVE SSO Login]] — structures are discovered via your character's market orders in the region
+- Structure names are resolved via ESI with auth token
+- When disabled, player structure results are automatically filtered out
+
+> **Tip:** Major trade hubs like the Tranquility Trading Tower (TTT) in Perimeter are player structures. Enable this toggle to include them.
 
 ## Execution Plan Integration
 

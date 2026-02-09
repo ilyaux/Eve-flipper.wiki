@@ -8,8 +8,9 @@ EVE Flipper is a real-time market arbitrage scanner for EVE Online. It finds pro
 
 **New user?** Start here:
 1. [[Getting Started]] — Download, install, and run your first scan
-2. [[Radius Scan]] — Learn the basics of trading
-3. [[Station Trading]] — Advanced same-station trading
+2. [[Configuration]] — Set up fees, taxes, and preferences
+3. [[Radius Scan]] — Learn the basics of trading
+4. [[Station Trading]] — Advanced same-station trading
 
 ## Trading Tools
 
@@ -20,6 +21,7 @@ EVE Flipper is a real-time market arbitrage scanner for EVE Online. It finds pro
 | [[Region Arbitrage]] | Cross-region price differences | Long-haul traders |
 | [[Contract Scanner]] | Evaluate public contracts | Contract flippers |
 | [[Route Trading]] | Multi-hop trade routes | Efficient haulers |
+| [[PLEX Dashboard]] | PLEX market analysis, SP farming, technical indicators | PLEX traders |
 | [[Industry Chain Optimizer]] | Buy vs Build analysis | Manufacturers |
 | [[War Tracker]] | Hot zones, demand, region opportunities | War/conflict traders |
 | [[Execution Plan]] | Slippage, fill price, order book simulation | All traders |
@@ -30,12 +32,21 @@ EVE Flipper is a real-time market arbitrage scanner for EVE Online. It finds pro
 ### Market Analysis
 - Real-time price data from ESI
 - Profit calculations after taxes and fees
-- Volume and liquidity metrics (CTS, SDS, PVI, OBDS, CI)
-- Historical price analysis (VWAP, Period ROI)
+- Volume and liquidity metrics (CTS, SDS, DRVI, OBDS, CI)
+- Historical price analysis (VWAP, Period ROI, SpreadROI)
+- Full sell x buy crossjoin with location dedup optimization
+
+### PLEX+ Dashboard
+- **[[PLEX Dashboard]]** — Dedicated PLEX market analysis
+- Arbitrage path detection (NES sell, NES process, market, spread)
+- SP Farming calculator with ROI, payback, and injection tiers
+- Technical indicators: SMA, Bollinger Bands, RSI, CCP Sale Signal
+- Cross-hub arbitrage and market depth
+- Browser notifications for price alerts
 
 ### Risk Management
 - **[[Scam Detection]]** — VWAP-based risk scoring, bait order detection
-- **[[Metrics Reference]]** — CTS, VWAP, PVI, OBDS, CI explained
+- **[[Metrics Reference]]** — CTS, VWAP, DRVI, OBDS, CI explained
 - Price deviation alerts
 - Competition indicators
 
@@ -47,10 +58,22 @@ EVE Flipper is a real-time market arbitrage scanner for EVE Online. It finds pro
 
 ### Character Integration
 - **[[EVE SSO Login]]** — View your orders, wallet, transactions, skills
-- **Portfolio P&L Dashboard** — Daily/cumulative profit, ROI, win rate, top items
-- **Portfolio Risk Assessment** — VaR, Expected Shortfall, risk score
+- **Portfolio P&L Dashboard** — Daily/cumulative profit, ROI, Sharpe, Calmar, Profit Factor
+- **Portfolio Risk Assessment** — VaR (Cornish-Fisher), Expected Shortfall, risk score
+- **Portfolio Optimizer** — Efficient frontier, correlation matrix, allocation suggestions
 - **Undercut Monitor** — See your position vs competitors, order book depth
 - Skills-based fee calculations
+
+### Corp Dashboard
+- **[[Corp Dashboard]]** — Corporation-level analytics (development builds)
+- Overview, wallets, members, industry, mining, market tabs
+- Demo mode available without ESI access
+
+### Appearance
+- **[[Theme System]]** — Dark, Light, and Auto modes
+- Multiple built-in color palettes
+- Custom palette editor with live preview, import/export
+- Adjustable font size (XS–XL)
 
 ### Presets & Workflow
 - **Preset System** — Save, load, and manage parameter presets per tab
@@ -63,11 +86,12 @@ EVE Flipper is a real-time market arbitrage scanner for EVE Online. It finds pro
 
 | Page | Contents |
 |------|----------|
-| [[Metrics Reference]] | All metrics explained (CTS, SDS, VWAP, CI, etc.) |
+| [[Metrics Reference]] | All metrics explained (CTS, SDS, VWAP, DRVI, etc.) |
 | [[War Tracker]] | Hot zones, demand data, region opportunities |
 | [[Execution Plan]] | Slippage, volume at best price, where it appears |
 | [[Scam Detection]] | How SDS identifies risky trades |
 | [[Configuration]] | Settings, presets, and customization |
+| [[Theme System]] | Dark/Light/Auto modes, custom palettes, font size |
 | [[API Reference]] | REST API for developers |
 | [[Building from Source]] | Compile from source code |
 
@@ -94,6 +118,7 @@ EVE Flipper is a real-time market arbitrage scanner for EVE Online. It finds pro
 2. Use **Watchlist** to track your favorites
 3. Learn to read **CTS** and **SDS** scores
 4. Experiment with **Route Trading**
+5. Try the **PLEX+ Dashboard** for PLEX trading insights
 
 ### Advanced
 1. Master **Region Arbitrage** for big profits
@@ -101,6 +126,8 @@ EVE Flipper is a real-time market arbitrage scanner for EVE Online. It finds pro
 3. Check **War Tracker** for conflict-zone trading
 4. Use **Execution Plan** to optimize large orders
 5. Monitor your **P&L Dashboard** and **Risk Profile**
+6. Use **Portfolio Optimizer** for efficient capital allocation
+7. Customize your UI with **[[Theme System]]**
 
 ## Support
 

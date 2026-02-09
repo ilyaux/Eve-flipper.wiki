@@ -2,6 +2,7 @@
 - [[Home]]
 - [[Getting Started]]
 - [[Configuration]]
+- [[Theme System]]
 
 ### Trading Tools
 - [[Radius Scan]]
@@ -9,14 +10,16 @@
 - [[Region Arbitrage]]
 - [[Contract Scanner]]
 - [[Route Trading]]
+- [[PLEX Dashboard]]
 - [[Industry Chain Optimizer]]
 - [[War Tracker]]
 - [[Execution Plan]]
 - [[Watchlist]]
 
-### Character
+### Character & Corp
 - [[EVE SSO Login]]
 - [[Character Popup]]
+- [[Corp Dashboard]]
 
 ### Advanced
 - [[Metrics Reference]]

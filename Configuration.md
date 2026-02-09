@@ -117,6 +117,25 @@ Station Trading Pro has additional configuration options:
 | **Limit Sell to P.High** | Off | Don't sell above historical high +10% |
 | **Flag Extreme Prices** | On | Mark unusual prices |
 
+## Theme System
+
+EVE Flipper supports full theme customization. See [[Theme System]] for details.
+
+- **Modes:** Dark, Light, Auto (follows OS preference)
+- **Palettes:** Multiple built-in palettes + custom palette editor
+- **Font Size:** XS, S, M, L, XL
+- **Persistence:** Theme preferences saved in localStorage
+
+Access via the palette icon in the top navigation bar.
+
+## Player Structures
+
+When logged in via [[EVE SSO Login]], you can include player-owned structures (Citadels, etc.) in Station Trading scans:
+
+- Toggle **"Include Structures"** in Station Trading
+- Structures are discovered via market orders in the region
+- Names resolved via ESI with `esi-universe.read_structures.v1` scope
+
 ## Presets
 
 Presets let you save and load parameter configurations per tab. They are stored in your browser's `localStorage`.
@@ -229,6 +248,10 @@ When logged in, you get access to:
 - **Character Orders** — Your active market orders
 - **Wallet Balance** — Current ISK
 - **Skills** — Trading-related skills
+- **Transactions** — Buy/sell transaction history
+- **Portfolio P&L** — Profit & Loss analytics, risk assessment, optimizer
+- **Player Structures** — Access to Citadel/structure market data (`esi-universe.read_structures.v1` scope)
+- **Corporation Data** — Corp dashboard (requires Director roles)
 
 ### Logging Out
 

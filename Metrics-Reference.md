@@ -12,9 +12,11 @@ The CTS is a weighted score that combines multiple factors into a single "qualit
 
 **Formula:**
 ```
-CTS = (Period ROI × 0.25) + (OBDS × 0.15) + (1/PVI × 0.15) +
-      (1/CI × 0.10) + (1/SDS × 0.20) + (Volume Score × 0.15)
+CTS = (SpreadROI × 0.25) + (OBDS × 0.15) + ((100 - DRVI) × 0.15) +
+      ((100 - CI) × 0.10) + ((100 - SDS) × 0.20) + (Volume × 0.15)
 ```
+
+*All components normalized to 0-100 scale before weighting*
 
 **Color coding:**
 - 🟢 **Green (70+)** — Excellent opportunity
@@ -44,17 +46,23 @@ Margin % = (Profit Per Unit / Effective Buy Price) × 100
 Estimated daily profit based on historical volume.
 
 ```
-Daily Profit = Profit Per Unit × Daily Volume
+Daily Profit = Profit Per Unit × Harmonic Daily Share
 ```
 
-#### Period ROI
-Historical profitability over a configurable period (default 90 days).
+See [Harmonic Daily Share](#harmonic-daily-share) below for how the share is computed.
+
+#### SpreadROI (Period ROI)
+Realistic spread profitability over a configurable period (default 90 days).
 
 ```
-Period ROI = (Avg Sell Price - Avg Buy Price) / Avg Buy Price × 100
+SpreadROI = (Typical Sell − Typical Buy) / Typical Buy × 100
 ```
 
-This uses VWAP for average prices, making it resistant to outliers.
+Where:
+- **Typical Buy** = 10th percentile of daily low prices
+- **Typical Sell** = 90th percentile of daily high prices
+
+This percentile approach filters outlier spikes/crashes and measures the realistic trading spread available to station traders, not buy-and-hold ROI.
 
 ---
 
@@ -115,12 +123,14 @@ Used for:
 - Detecting extreme current prices
 - Setting price limit filters
 
-### PVI — Price Volatility Index
-Measures price stability. Lower is better for station trading.
+### DRVI — Daily Range Volatility Index
+Measures intraday price volatility. Lower is better for station trading.
 
 ```
-PVI = Standard Deviation of (Daily High - Daily Low) / Daily Average
+DRVI = StdDev of ((Daily High − Daily Low) / Daily Average)
 ```
+
+> **Note:** Previously called "PVI". Renamed to avoid confusion with the classic Positive Volume Index (Norman Fosback, 1976).
 
 **Interpretation:**
 - **< 10%** — Stable prices, safe to trade
@@ -157,7 +167,40 @@ CI = Order Count + (Tight Spread Orders × 2)
 | **5-15** | Moderate — expect occasional undercutting |
 | **> 15** | High — aggressive market, frequent relisting needed |
 
-High CI means you'll need to update your orders frequently (paying relist fees).
+High CI means you'll need to update your orders frequently.
+
+### Harmonic Daily Share
+
+Estimates a trader's expected daily volume share in a competitive market using a harmonic distribution model.
+
+In real markets, top-of-book orders fill disproportionately faster than deeper positions. The harmonic model assigns fill share proportional to `1/position`:
+
+```
+H(n) = 1 + 1/2 + 1/3 + ... + 1/n    (n-th harmonic number)
+Share at position k = DailyVolume × (1/k) / H(n)
+```
+
+A new player entering the market is conservatively placed at the **median position** `ceil(n/2)`, where `n = competitors + 1`. This gives a more realistic (and usually more conservative) estimate than the naive uniform model `DailyVolume / (competitors + 1)`.
+
+**Example:**
+- Daily volume: 100 units, 4 existing sellers (competitors)
+- Total participants: 5 → H(5) = 1 + 0.5 + 0.33 + 0.25 + 0.2 = 2.28
+- Your position: ceil(5/2) = 3
+- Your share: 100 × (1/3) / 2.28 ≈ 14.6 units/day
+
+Used in **Daily Profit** and **Total Profit** calculations for both Radius Scan and Station Trading.
+
+### Execution-Plan Derived Metrics
+
+When available, scan results include fill price estimates from the order book:
+
+| Metric | Description |
+|--------|-------------|
+| **Expected Buy Price** | Volume-weighted fill price for buying the desired quantity |
+| **Expected Sell Price** | Volume-weighted fill price for selling |
+| **Expected Profit** | Profit after accounting for slippage |
+| **Slippage Buy %** | How much worse the buy fill is vs best ask |
+| **Slippage Sell %** | How much worse the sell fill is vs best bid |
 
 ---
 
