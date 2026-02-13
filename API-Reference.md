@@ -170,6 +170,9 @@ Contract arbitrage scan.
 - `max_contract_margin` — Maximum margin % to filter scams (default: 100%)
 - `min_priced_ratio` — Minimum fraction of items with market price (default: 0.8)
 - `require_history` — If true, skip items without market history
+- `contract_instant_liquidation` — If true, enforce immediate liquidation assumptions
+- `contract_hold_days` — Holding horizon in days for non-instant mode (default: 7)
+- `contract_target_confidence` — Required liquidation confidence in % for non-instant mode (default: 80)
 
 **Response:** NDJSON stream with `ContractResult[]`
 
@@ -301,6 +304,8 @@ Simulate order book fill for a given item and quantity.
 
 **Response:** Best price, expected price, slippage %, total ISK, can fill, book depth, plus optional `impact` object with calibrated market impact parameters.
 
+If `can_fill=false`, `total_isk` is computed from fillable depth (partial-fill quantity), not the originally requested quantity.
+
 ---
 
 ## Authentication (EVE SSO)
@@ -394,6 +399,8 @@ Get PLEX market analysis dashboard data.
 - `omega_usd` — Omega USD price (default: 14.99)
 
 **Response:** PLEX prices, SP farming calculations, technical indicators (SMA, Bollinger Bands, RSI), arbitrage paths, cross-hub arbitrage, market depth, signal assessment.
+
+The endpoint uses 5-minute cache and in-flight request deduplication. During temporary ESI failures, recent stale cache may be returned.
 
 ---
 
@@ -576,6 +583,7 @@ Refresh demand data from zKillboard. Streams NDJSON progress.
   SellUnitsPerDay: number
   IsHighRiskFlag: boolean
   IsExtremePriceFlag: boolean
+  DailyProfit?: number
   // Execution-plan derived
   ExpectedBuyPrice?: number
   ExpectedSellPrice?: number
@@ -594,6 +602,12 @@ Refresh demand data from zKillboard. Streams NDJSON progress.
   MarketValue: number
   Profit: number
   MarginPercent: number
+  ExpectedProfit?: number
+  ExpectedMarginPercent?: number
+  SellConfidence?: number
+  EstLiquidationDays?: number
+  ConservativeValue?: number
+  CarryCost?: number
   Volume: number
   StationName: string
   SystemName: string

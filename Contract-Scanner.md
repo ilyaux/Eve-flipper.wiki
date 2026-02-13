@@ -2,12 +2,17 @@
 
 The Contract Scanner analyzes **public item exchange contracts** and compares them to current market prices. It finds contracts priced below market value — opportunities to buy cheap and resell on the market.
 
+It supports two profitability modes:
+- **Instant Liquidity**: assumes immediate sell into current buy orders ("realizable now")
+- **Horizon Mode**: estimates expected profit over a holding period with fill probability and carry cost
+
 ## How It Works
 
 1. Fetches all public **item exchange contracts** from ESI
 2. Calculates the **market value** of items in each contract
 3. Compares contract price vs market value
-4. Flags contracts where you can profit by buying and reselling
+4. Computes either instant profit or horizon-based expected profit
+5. Flags contracts where you can profit by buying and reselling
 
 ## Types of Contract Opportunities
 
@@ -45,6 +50,10 @@ Choose which region to scan for contracts. Contracts are region-specific.
 | **Min Profit** | Minimum ISK profit | 1,000,000+ |
 | **Min Margin %** | Minimum profit percentage | 10% |
 | **Max Contract Price** | Budget limit | Your ISK |
+| **Instant Liquidity** | Require immediate liquidation into current buy orders | ON for low-risk flips |
+| **Hold Days** | Holding horizon for non-instant mode | 7-14 |
+| **Target Confidence %** | Required probability to liquidate within horizon | 70-90 |
+| **Require History** | Skip items with no market history | ON for safer estimates |
 
 ### Step 3: Run Scan
 
@@ -68,6 +77,9 @@ Click **"Scan Contracts"** to analyze. This may take time as it:
 | **Margin %** | Profit as percentage |
 | **Items** | Number of item types |
 | **Issuer** | Who created the contract |
+| **Expected Profit** | Horizon-adjusted expected profit (non-instant mode) |
+| **Sell Confidence** | Estimated probability of full liquidation within horizon |
+| **Est. Liquidation Days** | Bottleneck time estimate for full liquidation |
 
 ### Risk Indicators
 
@@ -104,12 +116,19 @@ The Contract Scanner includes built-in scam detection for common tricks:
 ## Profit Calculation
 
 ```
+Instant mode:
 Market Value = Σ (Item Price × Quantity) for all items
 Profit = Market Value - Contract Price - Broker Fees - Sales Tax
 Margin = (Profit / Contract Price) × 100
+
+Non-instant mode:
+Expected Profit = (Conservative liquidation value × Sell confidence) - Contract price - Carry cost
+Expected Margin = Expected Profit / Contract price
 ```
 
-**Note:** Market value uses **sell orders** (immediate liquidity). If you plan to set up sell orders, your actual profit may be higher but will take longer.
+**Notes:**
+- Instant mode uses **buy-order liquidation** assumptions (realizable now).
+- Non-instant mode models liquidation speed from history and applies a conservative haircut + carry cost.
 
 ## Tips for Contract Flipping
 

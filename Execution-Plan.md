@@ -11,10 +11,12 @@ It simulates "walking the book": it takes the current order book (sell orders fo
 | **Best price** | Top of book — the best single price (lowest ask for buy, highest bid for sell). |
 | **Expected price** | Volume-weighted average fill price if you market-order the full quantity. |
 | **Slippage %** | How much worse than best: `(expected - best) / best × 100`. 0% means your whole order fits at the best price. |
-| **Total ISK** | Total cost (buy) or revenue (sell) at the expected price. |
+| **Total ISK** | Total cost (buy) or revenue (sell) for the **actually fillable quantity**. |
 | **Can fill** | Whether the book has enough volume for your quantity. |
 | **Book depth** | Total volume in the book (all levels). |
 | **Volume at best price** | Volume available at the first (best) price level. If your quantity ≤ this, slippage is 0%. |
+
+If `Can fill = false`, Total ISK is computed from partial-fill volume (book depth), not from requested quantity.
 
 Profit in the calculator uses **sales tax** when you set it (e.g. in Route Planner or Station Trading): revenue from selling is reduced by the tax before subtracting buy cost.
 

@@ -77,6 +77,7 @@ Results are sorted by **CTS (Composite Trading Score)** by default — a weighte
 |--------|-------------|
 | **CTS** | Overall quality score (0-100). Green = good, Red = risky |
 | **Profit/Unit** | ISK profit per single item after fees |
+| **Expected Profit/Unit** | Slippage-aware profit estimate from current book depth |
 | **Margin %** | Profit as percentage of investment |
 | **P.ROI %** | SpreadROI — realistic spread profitability (90 days) |
 | **Buy/Day** | Average daily volume (demand) |
@@ -106,6 +107,14 @@ Sell Revenue = Sell Price × (1 - Sales Tax) × (1 - Broker Fee)
 Buy Cost = Buy Price × (1 + Broker Fee)
 Profit = Sell Revenue - Buy Cost
 ```
+
+When execution simulation is enabled, EVE Flipper also computes a slippage-aware expected path:
+
+```
+Expected Profit = (Expected Sell Price after tax) - (Expected Buy Price with fees)
+```
+
+This helps distinguish theoretical spread from realistically executable spread.
 
 ## Tips for Success
 

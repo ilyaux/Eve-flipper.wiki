@@ -2,6 +2,8 @@
 
 Route Trading (Route Builder) finds **multi-hop trade routes** — sequences of buy/sell opportunities along a path. Instead of single trades, you chain multiple trades together for maximum efficiency.
 
+Latest behavior: route search is **not limited to the starting system's region**. Cross-region route opportunities are included when profitable and reachable.
+
 ## How It Works
 
 1. You specify a **starting system**

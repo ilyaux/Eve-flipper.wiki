@@ -4,6 +4,15 @@ Welcome to the EVE Flipper documentation!
 
 EVE Flipper is a real-time market arbitrage scanner for EVE Online. It finds profitable trading opportunities by analyzing live market data from the EVE Swagger Interface (ESI).
 
+## What's New (Latest)
+
+- **Contract Scanner**: Added non-instant mode with horizon-based expected profit (`hold days`, `target confidence`, liquidation probability, carry cost).
+- **Contract Scanner**: Added instant-liquidity mode for strict "buy now -> sell now" checks.
+- **Station Trading**: Better realized-profit prioritization in history KPIs and table sorting.
+- **Execution Plan**: Total ISK now reflects actually fillable quantity when full fill is not possible.
+- **Route Trading**: Route builder supports cross-region opportunities (not locked to start region only).
+- **PLEX Dashboard**: Backend fetch flow hardened (request deduplication + stale-cache fallback during ESI instability).
+
 ## Quick Start
 
 **New user?** Start here:

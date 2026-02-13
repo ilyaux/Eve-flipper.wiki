@@ -97,6 +97,16 @@ PLEX+ supports **browser notifications** for price events:
 
 PLEX+ supports configurable auto-refresh intervals with a countdown timer. Set the refresh interval to keep data current without manual refreshes.
 
+## Reliability During ESI Instability
+
+The backend uses request deduplication and cache fallback for `/api/plex/dashboard`:
+
+- Concurrent identical requests are merged into one in-flight build.
+- Fresh cache is returned when available.
+- If ESI is unstable, a recent stale cache may be served instead of failing hard.
+
+This reduces API storms and keeps the PLEX tab responsive during transient ESI 504/timeout periods.
+
 ## API
 
 ```
