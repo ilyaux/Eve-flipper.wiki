@@ -1,112 +1,108 @@
 # API Reference
 
-EVE Flipper exposes a REST API for all functionality. The frontend communicates exclusively through this API, so you can build your own tools or integrations.
+Base URL: `http://127.0.0.1:13370/api`
 
-**Base URL:** `http://127.0.0.1:13370/api`
+The UI uses this API directly. If you build integrations, treat backend handler code as the source of truth.
 
 ## Response Format
 
-Most endpoints return JSON. Scan endpoints use NDJSON (newline-delimited JSON) for streaming progress updates.
+Most endpoints return JSON. Scan-style endpoints return NDJSON (`application/x-ndjson`) with progress events.
 
-### NDJSON Format
-
-Scan endpoints stream multiple JSON objects, one per line:
+Example NDJSON stream:
 
 ```json
-{"type": "progress", "message": "Fetching orders..."}
-{"type": "progress", "message": "Analyzing 5000 items..."}
-{"type": "result", "data": [...]}
+{"type":"progress","message":"Fetching orders..."}
+{"type":"progress","message":"Analyzing..."}
+{"type":"result","data":[...],"count":123,"scan_id":456}
 ```
 
 Message types:
-- `progress` — Status update (display to user)
-- `result` — Final results array
-- `error` — Error occurred
+- `progress`
+- `result`
+- `error`
 
 ---
 
-## Status & Configuration
+## Status & Config
 
 ### GET /api/status
 
-Check if the backend is ready.
+Returns backend readiness and ESI health.
 
-**Response:**
 ```json
 {
-  "ready": true,
   "sde_loaded": true,
-  "systems_count": 8035,
-  "types_count": 47000
+  "sde_systems": 8035,
+  "sde_types": 47000,
+  "esi_ok": true,
+  "esi_last_ok": 1739942400
 }
 ```
+
+`esi_last_ok` is optional.
 
 ### GET /api/config
 
-Get current configuration.
-
-**Response:**
-```json
-{
-  "system_name": "Jita",
-  "cargo_capacity": 5000,
-  "buy_radius": 2,
-  "sell_radius": 5,
-  "min_margin": 5,
-  "sales_tax_percent": 8
-}
-```
+Returns user-scoped config.
 
 ### POST /api/config
 
-Update configuration (partial update supported).
+Partial update. Common fields:
+- `system_name`
+- `cargo_capacity`
+- `buy_radius`
+- `sell_radius`
+- `min_margin`
+- `sales_tax_percent`
+- `broker_fee_percent`
+- `split_trade_fees`
+- `buy_broker_fee_percent`
+- `sell_broker_fee_percent`
+- `buy_sales_tax_percent`
+- `sell_sales_tax_percent`
+- `alert_telegram`
+- `alert_discord`
+- `alert_desktop`
+- `alert_telegram_token`
+- `alert_telegram_chat_id`
+- `alert_discord_webhook`
+- `opacity`
 
-**Request:**
+### POST /api/alerts/test
+
+Send test alert through configured external channels.
+
+```json
+{"message":"optional custom text"}
+```
+
+Response:
+
 ```json
 {
-  "min_margin": 10
+  "sent": ["telegram", "discord"],
+  "failed": {"telegram":"..."}
 }
 ```
 
 ---
 
-## System & Region Search
+## Search & Location Helpers
 
-### GET /api/systems/autocomplete
+### GET /api/systems/autocomplete?q=...
+### GET /api/regions/autocomplete?q=...
 
-Autocomplete system names.
+### GET /api/stations?system=Jita
 
-**Query Parameters:**
-- `q` — Search query (min 2 characters)
+Returns `StationsResponse`:
 
-**Response:**
-```json
-{
-  "systems": ["Jita", "Jita Perimeter", "Jitalian"]
-}
-```
-
-### GET /api/regions/autocomplete
-
-Autocomplete region names. Also matches system names and returns the containing region.
-
-**Query Parameters:**
-- `q` — Search query
-
-### GET /api/stations
-
-List stations in a system.
-
-**Query Parameters:**
-- `system` — System name
-
-**Response:**
 ```json
 {
   "stations": [
     {
       "id": 60003760,
       "name": "Jita IV - Moon 4 - Caldari Navy Assembly Plant",
+      "system_id": 30000142,
       "region_id": 10000002
     }
   ],
@@ -115,72 +111,60 @@ List stations in a system.
 }
 ```
 
-> **Note:** Response is a `StationsResponse` object (not a raw array). Always destructure `resp.stations`.
-
 ---
 
 ## Scanning
 
 ### POST /api/scan
 
-Radius-based flip scan. Performs full sell x buy crossjoin with location dedup optimization.
+Radius scan (flip opportunities).
 
-**Request:**
-```json
-{
-  "system_name": "Jita",
-  "cargo_capacity": 5000,
-  "buy_radius": 2,
-  "sell_radius": 5,
-  "min_margin": 5,
-  "sales_tax_percent": 8,
-  "min_daily_volume": 10,
-  "min_route_security": 0.45
-}
-```
+Common request fields:
+- `system_name`, `cargo_capacity`, `buy_radius`, `sell_radius`
+- `min_margin`
+- `sales_tax_percent`, `broker_fee_percent`
+- Optional split-fees:
+  - `split_trade_fees`
+  - `buy_broker_fee_percent`, `sell_broker_fee_percent`
+  - `buy_sales_tax_percent`, `sell_sales_tax_percent`
+- Advanced filters:
+  - `min_daily_volume`
+  - `max_investment`
+  - `min_s2b_per_day`, `min_bfs_per_day`
+  - `min_s2b_bfs_ratio`, `max_s2b_bfs_ratio`
+  - `min_route_security`
+- Structures toggle:
+  - `include_structures`
 
-**Response:** NDJSON stream with `FlipResult[]`
+Response: NDJSON with `FlipResult[]`.
 
 ### POST /api/scan/multi-region
 
-Cross-region arbitrage scan.
+Cross-region scan. Same base request as `/api/scan` plus optional:
+- `target_region` (region name string, not ID)
 
-**Request:**
-```json
-{
-  "system_name": "Jita",
-  "cargo_capacity": 5000,
-  "min_margin": 5,
-  "sales_tax_percent": 8,
-  "min_daily_volume": 5,
-  "target_region_id": 10000043
-}
-```
-
-`target_region_id` is optional — set to focus scan on a specific destination region.
-
-**Response:** NDJSON stream
+Response: NDJSON with `FlipResult[]`.
 
 ### POST /api/scan/contracts
 
-Contract arbitrage scan.
+Contract scanner. Uses base scan fields plus:
+- `min_contract_price`
+- `max_contract_margin`
+- `min_priced_ratio`
+- `require_history`
+- `contract_instant_liquidation`
+- `contract_hold_days`
+- `contract_target_confidence`
+- `exclude_rigs_with_ship`
 
-**Request:** Same as `/api/scan` with additional contract-specific filters:
-- `min_contract_price` — Minimum contract price in ISK (default: 10M)
-- `max_contract_margin` — Maximum margin % to filter scams (default: 100%)
-- `min_priced_ratio` — Minimum fraction of items with market price (default: 0.8)
-- `require_history` — If true, skip items without market history
-- `contract_instant_liquidation` — If true, enforce immediate liquidation assumptions
-- `contract_hold_days` — Holding horizon in days for non-instant mode (default: 7)
-- `contract_target_confidence` — Required liquidation confidence in % for non-instant mode (default: 80)
-
-**Response:** NDJSON stream with `ContractResult[]`
+Response: NDJSON with `ContractResult[]`.
 
 ### POST /api/scan/station
 
-Station trading scan with advanced metrics.
+Station trading scanner.
 
-**Request:**
+Request (representative):
+
 ```json
 {
   "station_id": 60003760,
@@ -190,94 +174,121 @@ Station trading scan with advanced metrics.
   "min_margin": 5,
   "sales_tax_percent": 8,
   "broker_fee": 3,
+  "cts_profile": "balanced",
+  "split_trade_fees": false,
   "min_daily_volume": 5,
   "min_item_profit": 100000,
   "min_demand_per_day": 1,
+  "min_s2b_per_day": 1,
+  "min_bfs_per_day": 0,
   "avg_price_period": 90,
-  "min_period_roi": 15,
-  "bvs_ratio_min": 0.5,
-  "bvs_ratio_max": 2.0,
-  "max_pvi": 25,
+  "min_period_roi": 0,
+  "bvs_ratio_min": 0,
+  "bvs_ratio_max": 0,
+  "max_pvi": 0,
   "max_sds": 50,
+  "limit_buy_to_price_low": false,
   "flag_extreme_prices": true,
-  "include_structures": false,
-  "structure_ids": []
+  "include_structures": true,
+  "structure_ids": [1028858195912]
 }
 ```
 
-Scan modes:
-- **Single station**: Set `station_id` + `region_id`
-- **All stations in region**: Set only `region_id`
-- **Radius-based**: Set `system_name` + `radius`
-- **With structures**: Set `include_structures: true` + `structure_ids` (requires auth)
+Modes:
+- Single station: `station_id` + `region_id`
+- All stations in region: `region_id` only
+- Radius: `system_name` + `radius`
 
-**Response:** NDJSON stream with `StationTrade[]`
+Response: NDJSON with `StationTrade[]`.
 
 ### POST /api/route/find
 
-Multi-hop trade route search.
+Route builder request:
+- `system_name`, `cargo_capacity`
+- `min_margin`
+- `sales_tax_percent`, `broker_fee_percent`
+- Optional split-fees fields (same as scans)
+- `min_hops`, `max_hops`
+- `min_route_security`
+- `include_structures`
 
-**Request:**
+Response: NDJSON with `RouteResult[]`.
+
+---
+
+## Watchlist & Alerts
+
+### GET /api/watchlist
+Returns watchlist items (market-disabled items are filtered out server-side).
+
+### POST /api/watchlist
+Add item:
+
 ```json
 {
-  "system_name": "Jita",
-  "cargo_capacity": 5000,
-  "min_margin": 5,
-  "sales_tax_percent": 8,
-  "min_hops": 2,
-  "max_hops": 5,
-  "min_route_security": 0.45
+  "type_id": 34,
+  "type_name": "Tritanium",
+  "alert_min_margin": 0,
+  "alert_enabled": false,
+  "alert_metric": "margin_percent",
+  "alert_threshold": 0
 }
 ```
 
-**Response:** NDJSON stream with `RouteResult[]`
+`alert_metric` allowed values:
+- `margin_percent`
+- `total_profit`
+- `profit_per_unit`
+- `daily_volume`
 
----
+Response:
 
-## Watchlist
-
-### GET /api/watchlist
-
-Get all watchlist items.
-
-### POST /api/watchlist
-
-Add item to watchlist.
+```json
+{
+  "items": [...],
+  "inserted": true
+}
+```
 
 ### PUT /api/watchlist/{typeID}
-
-Update alert threshold.
+Update alert settings for existing item.
 
 ### DELETE /api/watchlist/{typeID}
+Remove item.
 
-Remove item from watchlist.
+### GET /api/alerts/history
+
+Query params:
+- `type_id` (optional)
+- `limit` (optional, default `100`)
+- `offset` (optional)
 
 ---
 
-## History
+## Scan History
 
-### GET /api/scan/history
-
-Get recent scan history.
-
-**Query Parameters:**
-- `limit` — Number of entries (default: 50)
-
+### GET /api/scan/history?limit=50
 ### GET /api/scan/history/{id}
-
-Get a specific history entry by ID.
-
 ### GET /api/scan/history/{id}/results
-
-Get stored results for a history entry (station/route results).
-
 ### DELETE /api/scan/history/{id}
-
-Delete a single history entry.
-
 ### POST /api/scan/history/clear
 
-Clear old history entries.
+Clear body:
+
+```json
+{"older_than_days": 7}
+```
+
+`/results` returns:
+
+```json
+{
+  "scan": {...},
+  "results": [...]
+}
+```
+
+For all result types, market-disabled items are filtered before response.
 
 ---
 
@@ -285,102 +296,123 @@ Clear old history entries.
 
 ### POST /api/execution/plan
 
-Simulate order book fill for a given item and quantity.
-
-**Request:**
 ```json
 {
   "type_id": 34,
   "region_id": 10000002,
-  "location_id": 0,
-  "quantity": 1000000,
+  "location_id": 60003760,
+  "quantity": 100000,
   "is_buy": true,
   "impact_days": 30
 }
 ```
 
-- `location_id` — Optional. Set to 0 for whole region, or a specific station/structure ID.
-- `impact_days` — Days for market impact calibration (Amihud lambda, TWAP slices).
-
-**Response:** Best price, expected price, slippage %, total ISK, can fill, book depth, plus optional `impact` object with calibrated market impact parameters.
-
-If `can_fill=false`, `total_isk` is computed from fillable depth (partial-fill quantity), not the originally requested quantity.
+Notes:
+- `location_id = 0` means region scope.
+- `impact_days` is optional, clamped to `1..365` when provided.
 
 ---
 
-## Authentication (EVE SSO)
+## EVE SSO & Character Endpoints
 
-### GET /api/auth/login
+### Auth/session lifecycle
+- `GET /api/auth/login`
+- `GET /api/auth/callback`
+- `GET /api/auth/status`
+- `POST /api/auth/logout`
+- `POST /api/auth/character/select`
+- `DELETE /api/auth/characters/{characterID}`
 
-Redirect to EVE SSO login page.
+### Character data
+- `GET /api/auth/character`
+- `GET /api/auth/location`
+- `GET /api/auth/undercuts`
+- `GET /api/auth/orders/desk`
+- `GET /api/auth/portfolio`
+- `GET /api/auth/portfolio/optimize`
+- `GET /api/auth/structures`
+- `GET /api/auth/roles`
 
-### GET /api/auth/callback
+Scope query params (supported by most character endpoints):
+- `character_id=<id>` for explicit character
+- `scope=all` (or `character_id=all`) for multi-character aggregation where supported
 
-OAuth2 callback handler (internal use).
-
-### GET /api/auth/status
-
-Get current login status.
-
-### POST /api/auth/logout
-
-Log out and clear session.
-
-### GET /api/auth/character
-
-Get character info — all data fetched in parallel (requires login).
-
-**Response:** Wallet, orders, order history, transactions, skills.
-
-### GET /api/auth/location
-
-Get current character location (solar system).
-
-### GET /api/auth/undercuts
-
-Get undercut analysis for active orders.
-
-### GET /api/auth/structures
-
-Get player structures accessible to the character within a system/region.
-
-**Query Parameters:**
-- `system_id` — Solar system ID
-- `region_id` — Region ID
-
-**Response:** List of structures discovered via region market order location IDs.
-
-### GET /api/auth/roles
-
-Get character's corporation roles (for corp dashboard access).
+`GET /api/auth/structures` query params:
+- `system_id`
+- `region_id`
 
 ---
 
-## Portfolio
+## In-Game UI Operations
 
-### GET /api/auth/portfolio
+These require active SSO session.
 
-Get portfolio P&L analysis (requires login).
+### POST /api/ui/open-market
 
-**Query Parameters:**
-- `period` — Time window: `7d`, `30d`, `90d`, `180d` (default: `30d`)
+```json
+{"type_id": 34}
+```
 
-**Response:** Portfolio summary with daily P&L, cumulative totals, drawdown, top items, top stations, advanced metrics (Sharpe, Sortino, Calmar, Profit Factor). Cached for 2 minutes.
+### POST /api/ui/set-waypoint
 
-### GET /api/auth/portfolio/risk
+```json
+{
+  "solar_system_id": 30000142,
+  "clear_other_waypoints": true,
+  "add_to_beginning": false
+}
+```
 
-Get portfolio risk assessment.
+### POST /api/ui/open-contract
 
-**Response:** Risk score, risk level, worst day loss, VaR 99% (Cornish-Fisher), Expected Shortfall 99%, capacity multiplier.
+```json
+{"contract_id": 215283695}
+```
 
-### GET /api/auth/portfolio/optimize
+---
 
-Get portfolio optimization analysis (Markowitz mean-variance).
+## Contracts
 
-**Query Parameters:**
-- `days` — Lookback window in days (default: 90, max: 365)
+### GET /api/contracts/{contract_id}/items
 
-**Response:** Current vs optimal vs min-variance portfolios, efficient frontier points, correlation matrix, per-asset breakdown, allocation suggestions. Returns diagnostic info if insufficient data.
+Returns parsed contract details:
+
+```json
+{
+  "contract_id": 215283695,
+  "items": [
+    {
+      "type_id": 34,
+      "type_name": "Tritanium",
+      "quantity": 1000,
+      "is_included": true,
+      "is_blueprint_copy": false
+    }
+  ]
+}
+```
+
+---
+
+## Industry
+
+- `POST /api/industry/analyze` (NDJSON)
+- `GET /api/industry/search`
+- `GET /api/industry/systems`
+- `GET /api/industry/status`
+
+`/analyze` supports `station_id` (optional) in addition to `system_name`, fees, blueprint params, and depth options.
+
+---
+
+## Demand / War Tracker
+
+- `GET /api/demand/regions`
+- `GET /api/demand/hotzones`
+- `GET /api/demand/region/{regionID}`
+- `GET /api/demand/opportunities/{regionID}`
+- `GET /api/demand/fittings/{regionID}`
+- `POST /api/demand/refresh` (NDJSON)
 
 ---
 
@@ -388,250 +420,56 @@ Get portfolio optimization analysis (Markowitz mean-variance).
 
 ### GET /api/plex/dashboard
 
-Get PLEX market analysis dashboard data.
+Query params:
+- `sales_tax` (default `3.6`)
+- `broker_fee` (default `1.0`)
+- `nes_extractor` (optional override)
+- `nes_omega` (optional override)
+- `omega_usd` (optional)
 
-**Query Parameters:**
-- `sales_tax` — Sales tax rate (default: 3.6)
-- `broker_fee` — Broker fee rate (default: 1.0)
-- `nes_extractor` — NES extractor PLEX cost (default: 293)
-- `nes_mptc` — NES MPTC PLEX cost (default: 485)
-- `nes_omega` — NES Omega PLEX cost (default: 500)
-- `omega_usd` — Omega USD price (default: 14.99)
-
-**Response:** PLEX prices, SP farming calculations, technical indicators (SMA, Bollinger Bands, RSI), arbitrage paths, cross-hub arbitrage, market depth, signal assessment.
-
-The endpoint uses 5-minute cache and in-flight request deduplication. During temporary ESI failures, recent stale cache may be returned.
+Note: `nes_mptc` is not accepted by the current API handler.
 
 ---
 
-## Corp Dashboard
+## Corporation
 
-> **Note:** Corp Dashboard is currently in development and available only in DEV builds.
+- `GET /api/corp/dashboard`
+- `GET /api/corp/members`
+- `GET /api/corp/wallets`
+- `GET /api/corp/journal`
+- `GET /api/corp/orders`
+- `GET /api/corp/industry`
+- `GET /api/corp/mining`
 
-### GET /api/corp/dashboard
-
-Get corporation overview with summary stats, wallet totals, P&L.
-
-**Query Parameters:**
-- `mode` — `demo` (default) or `live` (requires ESI auth with director roles)
-
-### GET /api/corp/members
-
-Get corporation member list with activity info.
-
-### GET /api/corp/wallets
-
-Get corporation wallet divisions.
-
-### GET /api/corp/journal
-
-Get corporation wallet journal entries.
-
-**Query Parameters:**
-- `division` — Wallet division (1-7, default: 1)
-- `limit` — Number of entries
-
-### GET /api/corp/orders
-
-Get corporation market orders.
-
-### GET /api/corp/industry
-
-Get corporation industry jobs.
-
-### GET /api/corp/mining
-
-Get corporation mining ledger.
+Most corp endpoints use `?mode=demo|live` (`demo` default).
 
 ---
 
-## Industry
+## Data Types (High-Level)
 
-### POST /api/industry/analyze
+Main payload models:
+- `FlipResult` (`internal/engine/models.go`)
+- `StationTrade` (`internal/engine/station_trading.go`)
+- `ContractResult` (`internal/engine/models.go`)
+- `RouteResult` / `RouteHop` (`internal/engine/models.go`)
 
-Analyze a production chain. Streams NDJSON progress and results.
-
-**Request:**
-```json
-{
-  "type_id": 24690,
-  "runs": 1,
-  "me": 10,
-  "te": 20,
-  "system_name": "Jita",
-  "facility_tax": 0,
-  "structure_bonus": 1,
-  "broker_fee": 3,
-  "sales_tax_percent": 8,
-  "max_depth": 3,
-  "own_blueprint": true,
-  "blueprint_cost": 0,
-  "blueprint_is_bpo": false
-}
-```
-
-### GET /api/industry/search
-
-Search for buildable items.
-
-**Query Parameters:**
-- `q` — Search query (item name)
-
-### GET /api/industry/systems
-
-Get all systems with manufacturing cost indices.
-
-### GET /api/industry/status
-
-Debug endpoint — returns loaded blueprint count and SDE status.
+For UI-oriented TypeScript shapes, see:
+- `frontend/src/lib/types.ts`
 
 ---
 
-## War Tracker / Demand
+## Errors
 
-### GET /api/demand/regions
-
-Get available regions for demand analysis.
-
-### GET /api/demand/hotzones
-
-Get current hot zones ranked by kill activity (from zKillboard data).
-
-### GET /api/demand/region/{regionID}
-
-Get trade opportunities for a specific region (ships, modules, ammo in demand).
-
-### GET /api/demand/opportunities/{regionID}
-
-Get detailed trading opportunities based on regional demand data.
-
-### GET /api/demand/fittings/{regionID}
-
-Get popular ship fittings destroyed in the region (for supply trading).
-
-### POST /api/demand/refresh
-
-Refresh demand data from zKillboard. Streams NDJSON progress.
-
----
-
-## Data Types
-
-### FlipResult
-```typescript
-{
-  TypeID: number
-  TypeName: string
-  BuyPrice: number
-  BuyStation: string
-  BuySystemName: string
-  BuyRegionName: string
-  BuyLocationID: number
-  SellPrice: number
-  SellStation: string
-  SellSystemName: string
-  SellRegionName: string
-  SellLocationID: number
-  ProfitPerUnit: number
-  MarginPercent: number
-  UnitsToBuy: number
-  BuyOrderRemain: number
-  SellOrderRemain: number
-  TotalProfit: number
-  ProfitPerJump: number
-  BuyJumps: number
-  SellJumps: number
-  TotalJumps: number
-  DailyVolume: number
-  Velocity: number
-  PriceTrend: number
-  BuyCompetitors: number
-  SellCompetitors: number
-  DailyProfit: number
-  // Execution-plan derived
-  ExpectedBuyPrice?: number
-  ExpectedSellPrice?: number
-  ExpectedProfit?: number
-  SlippageBuyPct?: number
-  SlippageSellPct?: number
-}
-```
-
-### StationTrade
-```typescript
-{
-  TypeID: number
-  TypeName: string
-  BuyPrice: number
-  SellPrice: number
-  ProfitPerUnit: number
-  MarginPercent: number
-  TotalProfit: number
-  DailyVolume: number
-  StationName: string
-  StationID: number
-  CTS: number             // Composite Trading Score
-  PeriodROI: number       // SpreadROI (realistic spread profitability)
-  BvSRatio: number        // Buy vs Sell ratio
-  DOS: number             // Days of Supply
-  SDS: number             // Scam Detection Score
-  VWAP: number            // Volume-Weighted Avg Price
-  PVI: number             // DRVI (Daily Range Volatility Index)
-  OBDS: number            // Order Book Depth Score
-  CI: number              // Competition Index
-  BuyUnitsPerDay: number
-  SellUnitsPerDay: number
-  IsHighRiskFlag: boolean
-  IsExtremePriceFlag: boolean
-  DailyProfit?: number
-  // Execution-plan derived
-  ExpectedBuyPrice?: number
-  ExpectedSellPrice?: number
-  ExpectedProfit?: number
-  SlippageBuyPct?: number
-  SlippageSellPct?: number
-}
-```
-
-### ContractResult
-```typescript
-{
-  ContractID: number
-  Title: string
-  Price: number
-  MarketValue: number
-  Profit: number
-  MarginPercent: number
-  ExpectedProfit?: number
-  ExpectedMarginPercent?: number
-  SellConfidence?: number
-  EstLiquidationDays?: number
-  ConservativeValue?: number
-  CarryCost?: number
-  Volume: number
-  StationName: string
-  SystemName: string
-  RegionName: string
-  ItemCount: number
-  Jumps: number
-  ProfitPerJump: number
-}
-```
-
----
-
-## Error Handling
-
-Errors return HTTP 4xx/5xx with JSON body:
+Errors are JSON:
 
 ```json
-{
-  "error": "system not found: Jitaa"
-}
+{"error":"message"}
 ```
 
-Common errors:
-- `400` — Invalid request (bad JSON, missing parameters)
-- `401` — Authentication required (SSO endpoints)
-- `503` — SDE not loaded yet (wait and retry)
-- `500` — Internal error
+Common status codes:
+- `400` invalid input
+- `401` auth required/expired
+- `404` not found
+- `500` internal error
+- `502` upstream ESI failure
+- `503` SDE not ready

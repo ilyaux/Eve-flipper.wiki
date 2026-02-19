@@ -1,13 +1,13 @@
 # Watchlist
 
-The Watchlist lets you **track specific items** and set up **margin alerts**. When an item's margin exceeds your threshold, you'll see it highlighted — perfect for monitoring your favorite trading items.
+The Watchlist lets you **track specific items** and configure alert rules. Alerts can be based on margin, total profit, profit per unit, or daily volume.
 
 ## How It Works
 
-1. **Add items** you want to track (from scan results or manually)
-2. **Set margin thresholds** for each item
+1. **Add items** you want to track from scan/station/route/contract result tables
+2. **Set alert metric + threshold** for each item
 3. **View real-time status** on the Watchlist tab
-4. **Get alerts** when margins exceed your thresholds
+4. **Get alerts** when the selected metric crosses your threshold
 
 ## Using the Watchlist
 
@@ -18,34 +18,29 @@ The Watchlist lets you **track specific items** and set up **margin alerts**. Wh
 2. Right-click an item or click the **"+"** button
 3. The item is added to your watchlist with a default threshold
 
-**Manually:**
-1. Go to the **Watchlist** tab
-2. Click **"Add Item"**
-3. Search for the item by name
-4. Set your alert threshold
-5. Click **"Add"**
-
-A toast notification confirms: "Item added to watchlist."
+Watchlist entries are added from result tables (Radius/Region/Station/Route/Contracts).  
+Adding unknown or market-disabled `type_id` values via API is rejected.
 
 ### Search & Sort
 
-The watchlist includes a **search input** to filter items by name. You can also **sort** the list by:
+The watchlist includes a **search input** to filter items by name. You can also sort by:
 - Name
-- Current Margin
 - Threshold
-- Status (above/below threshold)
+- Current margin/profit prices from latest results
+- Added date
 
 ### Setting Alert Thresholds
 
-Each item has a **minimum margin alert**:
+Each item has configurable alert settings:
 
-| Threshold | Meaning |
-|-----------|---------|
-| 5% | Alert when margin >= 5% |
-| 10% | Alert when margin >= 10% |
-| 20% | Conservative — only big margins |
+| Metric | Meaning |
+|--------|---------|
+| `margin_percent` | Trigger by margin % |
+| `total_profit` | Trigger by total estimated profit |
+| `profit_per_unit` | Trigger by per-unit profit |
+| `daily_volume` | Trigger by estimated daily volume |
 
-**Tip:** Set different thresholds based on item volatility and your risk tolerance.
+Threshold must be `>= 0`.
 
 ### Viewing Your Watchlist
 
@@ -54,35 +49,35 @@ The Watchlist shows:
 | Column | Description |
 |--------|-------------|
 | **Item** | Item name |
-| **Current Margin** | Live margin percentage |
-| **Alert Threshold** | Your set minimum |
-| **Status** | Above threshold / Below threshold |
+| **Alert Metric** | Metric used for alert condition |
+| **Alert Threshold** | Configured trigger value |
+| **Current Value** | Latest value from scan results |
 | **Buy Price** | Current best buy |
 | **Sell Price** | Current best sell |
 | **Daily Volume** | Trading activity |
 
 ### Removing Items
 
-1. Click the **"x"** or **"Remove"** button
+1. Click remove action for the row
 2. A **confirmation dialog** asks you to confirm before deleting
 
 ### Import & Export
 
 **Export:**
-- Click **"Export"** to download your watchlist as a JSON file
-- Includes item IDs, names, thresholds, and dates added
+- Click **Export** to copy watchlist JSON to clipboard
+- Includes item IDs, names, and alert settings
 
 **Import:**
-- Click **"Import"** and select a previously exported JSON file
+- Click **Import** to load JSON from clipboard
 - Items are merged with your current watchlist (duplicates are skipped)
 
 ## Toast Notifications
 
 All actions show brief feedback:
-- "Item added to watchlist"
-- "Item removed from watchlist"
-- "Watchlist exported"
-- "Watchlist imported (N items)"
+- "Added to watchlist"
+- "Removed from watchlist"
+- "Watchlist copied to clipboard"
+- "Imported: N"
 - Error messages if something goes wrong
 
 ## Use Cases
@@ -138,15 +133,14 @@ Monitor items without active trading:
 
 ## Data Refresh
 
-The Watchlist refreshes:
-- **Manually** — Click **"Refresh"** button
-- **On scan** — Updates when you run any scan
+Current metric values are computed from the latest loaded scan results in UI.
+Alert-history panel has its own refresh action.
 
 ## Storage
 
 Your watchlist is stored locally in the SQLite database (`flipper.db`). It persists between sessions and includes:
 - Item type IDs
-- Custom alert thresholds
+- Alert metric/threshold settings
 - Date added
 
 ## API Access
@@ -158,6 +152,7 @@ GET    /api/watchlist           — Get all items
 POST   /api/watchlist           — Add item
 PUT    /api/watchlist/{typeID}  — Update threshold
 DELETE /api/watchlist/{typeID}  — Remove item
+GET    /api/alerts/history      — Alert history log
 ```
 
 See [[API Reference]] for details.

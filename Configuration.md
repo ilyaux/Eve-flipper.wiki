@@ -4,18 +4,21 @@ EVE Flipper stores all settings in a local SQLite database. This page explains a
 
 ## Default Settings
 
-On first run, EVE Flipper creates default configuration:
+On first run, EVE Flipper creates default configuration (`internal/config/config.go`):
 
 | Setting | Default | Description |
 |---------|---------|-------------|
-| **System Name** | Jita | Home system |
+| **System Name** | *(empty)* | Home system |
 | **Cargo Capacity** | 5,000 m³ | Ship cargo |
-| **Buy Radius** | 2 jumps | Range to buy |
-| **Sell Radius** | 5 jumps | Range to sell |
+| **Buy Radius** | 5 jumps | Range to buy |
+| **Sell Radius** | 10 jumps | Range to sell |
 | **Min Margin** | 5% | Minimum profit % |
 | **Sales Tax** | 8% | Your sales tax rate |
-| **Broker Fee** | 3% | Broker fee rate |
-| **Min Daily Volume** | 10 | Liquidity filter |
+| **Broker Fee** | 0% | Global default for non-station scans |
+| **Split Trade Fees** | Off | Use separate buy/sell fees |
+| **Buy Sales Tax** | 0% | Used when split-fees mode is on |
+| **Sell Sales Tax** | 8% | Used when split-fees mode is on |
+| **Desktop Alerts** | On | At least one alert channel is always kept enabled |
 
 ## Changing Settings
 
@@ -84,7 +87,8 @@ Your effective broker fee after skills and standings:
 |----------|-------------|----------------|
 | 3.0% | 2.5% (Broker Relations V) | 1.5% - 2.0% |
 
-**Note:** EVE Flipper uses single values for simplicity. Set your actual effective rates for accurate profit calculations.
+**Note:** Radius/Region/Route use global config fee values by default.
+Station Trading has its own UI defaults and supports split-fee mode per side.
 
 ## Station Trading Filters
 
@@ -97,6 +101,8 @@ Station Trading Pro has additional configuration options:
 | **Min Item Profit** | 0 | Minimum ISK per unit |
 | **Min Order Margin** | 5% | Minimum margin % |
 | **Min Demand/Day** | 1 | Daily buy volume |
+| **Min BfS/Day** | 0 | Daily buy-from-sell flow floor |
+| **Min Daily Volume** | 5 | Liquidity floor |
 
 ### Risk Profile (Default: Collapsed)
 
@@ -104,17 +110,16 @@ Station Trading Pro has additional configuration options:
 |---------|---------|-------------|
 | **Avg Price Period** | 90 days | Historical analysis window |
 | **Min Period ROI** | 0% | Historical profitability |
-| **B v S Ratio Min** | 0.5 | Minimum buy/sell ratio |
-| **B v S Ratio Max** | 2.0 | Maximum buy/sell ratio |
-| **Max PVI** | 100% | Maximum volatility |
-| **Max SDS** | 100 | Maximum scam score |
+| **B v S Ratio Min** | 0 | Minimum buy/sell ratio |
+| **B v S Ratio Max** | 0 | Maximum buy/sell ratio |
+| **Max PVI** | 0 (off) | Maximum volatility |
+| **Max SDS** | 50 | Maximum scam score |
 
 ### Price Limits (Default: Collapsed)
 
 | Setting | Default | Description |
 |---------|---------|-------------|
 | **Limit Buy to P.Low** | Off | Don't buy above historical low +10% |
-| **Limit Sell to P.High** | Off | Don't sell above historical high +10% |
 | **Flag Extreme Prices** | On | Mark unusual prices |
 
 ## Theme System
@@ -150,6 +155,7 @@ Presets let you save and load parameter configurations per tab. They are stored 
 
 | Preset | Description |
 |--------|-------------|
+| **Conservative** | Higher safety filters, lower risk |
 | **Normal** | Balanced settings for everyday use |
 | **Aggressive** | Lower thresholds, more results |
 
@@ -161,8 +167,8 @@ Presets let you save and load parameter configurations per tab. They are stored 
 
 ### Import / Export
 
-- **Export** — Download all presets for a tab as JSON
-- **Import** — Load presets from a JSON file (merges with existing)
+- **Export** — Copy all presets for a tab as JSON to clipboard
+- **Import** — Paste JSON from clipboard (merged with existing)
 
 ### Persistence
 
@@ -189,11 +195,16 @@ Eve-flipper/
 |-------|---------|
 | `config` | Application settings |
 | `watchlist` | Tracked items and alert thresholds |
+| `alert_history` | Sent alert log |
 | `scan_history` | Scan parameters, timestamps, and results |
+| `flip_results` | Radius/Region result snapshots |
+| `station_results` | Station trading result snapshots |
+| `contract_results` | Contract scan snapshots |
 | `route_results` | Detailed route waypoints and hop data |
-| `market_cache` | Cached market data |
-| `sde_types` | Item type data |
-| `sde_systems` | System data |
+| `station_cache` | Cached region orders |
+| `market_history` | Cached market history |
+| `auth_session` | Stored SSO sessions |
+| `demand_*` | War Tracker demand caches |
 
 ### Backup
 
@@ -240,7 +251,9 @@ For development:
 
 ## EVE SSO Configuration
 
-EVE SSO login is pre-configured with registered client credentials. No additional setup needed.
+SSO behavior depends on build:
+- Official release builds include injected client credentials
+- Local/source builds require `ESI_CLIENT_ID` and `ESI_CLIENT_SECRET` (and optionally `ESI_CALLBACK_URL`) via environment or `.env`
 
 ### What SSO Provides
 
@@ -260,7 +273,9 @@ Click **"Logout"** in the character menu or call:
 curl -X POST http://127.0.0.1:13370/api/auth/logout
 ```
 
-## Recommended Configurations
+## Recommended Scan Parameter Profiles
+
+These are practical scan parameter examples (not strict global config schema fields).
 
 ### New Trader
 
@@ -297,8 +312,7 @@ curl -X POST http://127.0.0.1:13370/api/auth/logout
   "sell_radius": 0,
   "min_margin": 3,
   "sales_tax_percent": 6,
-  "broker_fee": 2,
-  "min_daily_volume": 10
+  "broker_fee_percent": 2
 }
 ```
 

@@ -1,51 +1,48 @@
 # Execution Plan
 
-The **Execution Plan** (also called *Execution Plan Calculator* or *Plan ispolneniya*) answers: *"If I buy or sell this quantity right now, at what price will I actually fill, and will the order book have enough volume?"*
+Execution Plan simulates order-book execution for a chosen quantity and shows real fill economics (expected price, slippage, depth, can-fill).
 
-It simulates "walking the book": it takes the current order book (sell orders for buying, buy orders for selling), fills your quantity level by level, and computes the **expected average price**, **slippage**, and whether you **can fill** the full amount.
-
-## What you see
+## Core Fields
 
 | Field | Meaning |
-|-------|--------|
-| **Best price** | Top of book — the best single price (lowest ask for buy, highest bid for sell). |
-| **Expected price** | Volume-weighted average fill price if you market-order the full quantity. |
-| **Slippage %** | How much worse than best: `(expected - best) / best × 100`. 0% means your whole order fits at the best price. |
-| **Total ISK** | Total cost (buy) or revenue (sell) for the **actually fillable quantity**. |
-| **Can fill** | Whether the book has enough volume for your quantity. |
-| **Book depth** | Total volume in the book (all levels). |
-| **Volume at best price** | Volume available at the first (best) price level. If your quantity ≤ this, slippage is 0%. |
+|------|---------|
+| **Best price** | Top of book (best ask for buy simulation, best bid for sell simulation) |
+| **Expected price** | VWAP of actually consumed depth levels |
+| **Slippage %** | Deviation from best price |
+| **Total ISK** | Cost/revenue for fillable quantity |
+| **Can fill** | Whether book depth covers requested quantity |
+| **Book depth** | Total available volume in selected scope |
+| **Volume at best** | Volume on first level only |
 
-If `Can fill = false`, Total ISK is computed from partial-fill volume (book depth), not from requested quantity.
+If `Can fill = false`, totals are computed on partial fill.
 
-Profit in the calculator uses **sales tax** when you set it (e.g. in Route Planner or Station Trading): revenue from selling is reduced by the tax before subtracting buy cost.
+## Where It Is Used
 
-## Where it appears
+- **Radius / Region results**: execution popup with buy and sell side plans (can use different regions/locations per row).
+- **Route Trading**: execution popup from route-hop detail.
+- **Industry**: from shopping list row.
+- **Station Trading**: specialized station execution calculator.
 
-- **Route Planner** — In route details, the 📊 button opens the Execution Plan for that hop (buy/sell for the chosen quantity; sales tax from scan params is applied).
-- **Station Trading** — The 📊 button in the table opens the **Station Execution Calculator**: limit orders at bid/ask, broker fee and sales tax, fill curve, and (when history is available) impact estimates (λ, η, n*).
-- **Industry** — From the shopping list, 📊 opens the Execution Plan for that material (quantity from the list; sales tax from the Industry "After broker" setting).
-- **Radius / Region scan** — Execution Plan can be opened from result rows to check fill and slippage for a given item and quantity.
+## Fee Handling
 
-## Why slippage is 0%
+Profit preview in popup respects configured fees:
+- legacy mode: shared broker fee + sell tax
+- split mode: separate buy/sell broker + buy/sell tax
 
-If your quantity is small relative to the first level of the order book, the whole order fills at the **best price**, so **expected price = best price** and **slippage = 0%**. The **Volume at best price** field shows how much is available at that first level — if your quantity is less than or equal to it, 0% slippage is correct.
+## Station Trading Calculator
 
-## Advanced: impact from history
+Station Trading uses a dedicated calculator view:
+- BUY-at-bid / SELL-at-ask station logic
+- fill curve visualization
+- slicing suggestion (`optimal_slices`, gap minutes)
+- optional impact model from history: Amihud, sigma, recommended impact, TWAP slices
 
-When market history is available (e.g. in the Station Execution Calculator), the plan can show:
+## Why 0% Slippage Can Be Correct
 
-- **Kyle's λ** — Linear price impact (ΔP ∝ λ×Q).
-- **η (sqrt impact)** — Price move for large volume (ΔP ∝ η×√Q).
-- **n* (TWAP)** — Suggested number of orders to split volume over time to reduce market impact.
+When requested quantity is fully covered by first price level, expected price equals best price, so slippage is 0%.
 
-These help you judge how much a large order might move the price and whether to slice it.
+## See Also
 
-## Summary
-
-- **Execution Plan** = order-book simulation: expected price, slippage, can-fill, and (in station view) broker/tax and optional impact metrics.
-- Use it to check **realistic fill price** and **profit after fees** before committing to a trade or route.
-
----
-
-[← Back to Home](Home)
+- [[Station Trading]]
+- [[Route Trading]]
+- [[Industry-Chain-Optimizer]]

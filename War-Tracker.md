@@ -1,39 +1,55 @@
 # War Tracker
 
-**War Tracker** helps you find trading opportunities in regions with high PvP activity. It uses [zkillboard](https://zkillboard.com) kill data to identify "hot" regions (wars, conflicts, elevated activity) and shows what items are in demand there compared to Jita prices.
+War Tracker highlights regions with elevated PvP activity and estimates what to sell there.
 
-## What it does
+Data source:
+- kill activity from zKillboard
+- market prices from ESI (Jita vs target region)
 
-- **Hot zones** — Regions ranked by kill activity (kills/day, ISK destroyed, active players). Status: **War** 🔥, **Conflict** ⚠️, **Elevated** 📈, **Normal** ✅.
-- **Demand data** — Uses zkillboard to estimate which ships, modules, and ammo are being lost (and thus needed) in each region.
-- **Region opportunities** — For a selected region, shows trade opportunities: Jita price vs region price, profit per unit, profit %, and estimated daily demand (ships, modules, ammo).
-- **Target region** — You can set a region as the "target" for [[Region Arbitrage]] from the War Tracker popup.
+## What It Shows
 
-## How to use
+### Hot regions
+Regions are classified by hot score:
+- `war`
+- `conflict`
+- `elevated`
+- `normal`
 
-1. Open the **War Tracker** tab.
-2. Wait for data to load (or click **Refresh Data** to fetch fresh data from zkillboard). Data may be cached for performance.
-3. Browse **War Zones**, **Conflicts**, **Elevated**, and **Normal** activity regions. Each card shows:
-   - Region name, kills/day, hot score (vs average)
-   - Active players, ISK destroyed
-   - Top lost ship types
-4. **Click a region** to open the detail popup:
-   - **Ships** — Popular lost ships and Jita vs region price, profit %, daily volume.
-   - **Modules** — Common PvP modules (tank, tackle, propulsion, etc.) with same metrics.
-   - **Ammo** — Common ammo types in demand.
-5. Use **"Open Region Arbitrage"** to jump to the Region Scan tab with this region as the target.
+Region cards show:
+- kills/day proxy
+- active players
+- ISK destroyed
+- top destroyed ship types
 
-## Tips
+### Region opportunities
+Inside region detail popup:
+- ships/modules/ammo opportunities
+- Jita price vs region price
+- profit per unit, margin, estimated daily profit
+- security class and jumps-from-Jita helper fields
 
-- War and conflict zones often have higher sell prices for meta/PvP items; buying in Jita and selling there can be profitable.
-- **Daily profit** is an estimate based on kill volume and prices; use it as a guide, not a guarantee.
-- Combine with [[Route Trading]] to plan multi-hop hauls into war zones.
+`drone` demand is grouped into ammo/consumables view in frontend.
 
-## Data source
+## Refresh and Cache
 
-- Kill and loss data: **zkillboard** (EVE killboards).
-- Market prices: **ESI** (Jita and target region).
+- Hot-zone cache freshness target: about 60 minutes.
+- Full refresh endpoint streams progress (NDJSON).
+- Refresh also precomputes fitting-demand profiles for hot regions.
 
----
+## Profit Logic Notes
 
-[← Back to Home](Home)
+Opportunity profit uses fee-aware sell-side estimate (not raw region-minus-Jita only).
+No-supply regions can be shown as "no competition" opportunities.
+
+## Workflow
+
+1. Open War Tracker tab.
+2. Load or refresh data.
+3. Open a region card for detailed opportunities.
+4. Use "Find Arbitrage in Region" to jump into [[Region Arbitrage]] with `target_region` prefilled.
+
+## See Also
+
+- [[Region Arbitrage]]
+- [[Route Trading]]
+- [[Scam Detection]]

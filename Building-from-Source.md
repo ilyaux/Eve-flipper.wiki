@@ -1,124 +1,106 @@
 # Building from Source
 
-This guide explains how to compile EVE Flipper from source code.
+This page describes how to build EVE Flipper from source.
 
 ## Prerequisites
 
 | Tool | Version | Notes |
 |------|---------|-------|
-| [Go](https://go.dev/dl/) | 1.25+ | No CGO required |
-| [Node.js](https://nodejs.org/) | 20+ | For frontend build |
+| [Go](https://go.dev/dl/) | 1.25.4+ | `go.mod` currently uses Go 1.25.x |
+| [Node.js](https://nodejs.org/) | 20+ | Required for frontend build |
 
-EVE Flipper uses [modernc.org/sqlite](https://pkg.go.dev/modernc.org/sqlite) — a pure Go SQLite implementation — so no C compiler is needed.
+No C compiler is required. The project uses `modernc.org/sqlite` (pure Go SQLite).
 
-## Clone the Repository
+## Clone
 
 ```bash
 git clone https://github.com/ilyaux/Eve-flipper.git
 cd Eve-flipper
 ```
 
-## Build Options
+## Build (Single Binary)
 
-### Single Binary (Recommended)
+The frontend is embedded into the Go binary.
 
-Build a standalone executable with the frontend embedded:
-
-**Windows (PowerShell):**
+Windows:
 ```powershell
 .\make.ps1 build
 ```
 
-**Linux / macOS:**
+Linux/macOS:
 ```bash
 make build
 ```
 
-Output: `build/eve-flipper` (or `build/eve-flipper.exe` on Windows)
+Output:
+- Windows: `build/eve-flipper.exe`
+- Linux/macOS: `build/eve-flipper`
 
-### Cross-Compile for All Platforms
+## Cross-Compile
 
-Build binaries for Windows, Linux, and macOS:
-
-**Windows:**
+Windows:
 ```powershell
 .\make.ps1 cross
 ```
 
-**Linux / macOS:**
+Linux/macOS:
 ```bash
 make cross
 ```
 
-Output files in `build/`:
+Outputs in `build/`:
 - `eve-flipper-windows-amd64.exe`
 - `eve-flipper-linux-amd64`
 - `eve-flipper-linux-arm64`
 - `eve-flipper-darwin-amd64`
 - `eve-flipper-darwin-arm64`
 
-### Development Mode
+## Dev Mode (Hot Reload Frontend)
 
-For frontend development with hot-reload, run backend and frontend separately:
-
-**Terminal 1 — Backend:**
+Terminal 1 (backend):
 ```bash
-go run main.go
+go run .
 ```
 
-**Terminal 2 — Frontend:**
+Terminal 2 (frontend):
 ```bash
 cd frontend
 npm install
-VITE_API_URL=http://127.0.0.1:13370 npm run dev
+npm run dev
 ```
 
-Open [http://localhost:1420](http://localhost:1420) for the dev server with hot-reload.
+Frontend dev server: `http://127.0.0.1:1420` (proxied to backend `127.0.0.1:13370`).
 
-## Build Commands Reference
+## Optional: Tauri Desktop Build (Windows)
 
-| Command | Description |
-|---------|-------------|
-| `make build` | Build single binary |
-| `make run` | Build and run |
-| `make test` | Run Go tests |
-| `make cross` | Cross-compile all platforms |
-| `make clean` | Remove build artifacts |
-
-Windows uses `.\make.ps1` instead of `make`.
-
-## Project Structure
-
-```
-Eve-flipper/
-├── main.go                   # Entry point, embeds frontend
-├── Makefile                  # Build tasks (Linux/macOS)
-├── make.ps1                  # Build tasks (Windows)
-├── internal/
-│   ├── api/                  # HTTP handlers
-│   ├── config/               # Configuration structs
-│   ├── db/                   # SQLite persistence
-│   ├── engine/               # Scanner, route builder
-│   ├── esi/                  # ESI client
-│   ├── graph/                # Pathfinding
-│   └── sde/                  # SDE loader
-├── frontend/
-│   ├── src/                  # React source
-│   ├── dist/                 # Built frontend (embedded)
-│   └── vite.config.ts
-└── data/                     # SDE cache (auto-downloaded)
+```powershell
+.\make.ps1 tauri
 ```
 
-## Testing
+Dev mode:
+```powershell
+.\make.ps1 tauri-dev
+```
 
-Run all tests:
+## Commands
+
+Linux/macOS (`Makefile`):
+- `make build`
+- `make run`
+- `make test`
+- `make cross`
+- `make clean`
+
+Windows (`make.ps1`):
+- `build`, `run`, `test`, `frontend`, `cross`, `tauri`, `tauri-dev`, `clean`, `all`
+
+## Tests
 
 ```bash
 go test ./...
 ```
 
-Type-check frontend:
-
+Frontend type-check:
 ```bash
 cd frontend
 npx tsc --noEmit
@@ -126,15 +108,19 @@ npx tsc --noEmit
 
 ## Troubleshooting
 
-### "npm not found"
+### Port already in use
 
-Install Node.js 20+ from [nodejs.org](https://nodejs.org/).
+```bash
+eve-flipper --port 8080
+```
 
-### "go: command not found"
+### Expose server to LAN
 
-Install Go 1.25+ from [go.dev](https://go.dev/dl/).
+```bash
+eve-flipper --host 0.0.0.0
+```
 
-### Frontend build fails
+### Frontend dependency issues
 
 ```bash
 cd frontend
@@ -142,9 +128,7 @@ rm -rf node_modules
 npm install
 ```
 
-### Permission denied (Linux/macOS)
+### Missing tools
 
-```bash
-chmod +x build/eve-flipper*
-```
-
+- Go: https://go.dev/dl/
+- Node.js: https://nodejs.org/

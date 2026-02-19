@@ -17,6 +17,8 @@ The Market sub-tab shows live PLEX market data and arbitrage opportunities.
 | **Market Process** | Buy PLEX, process through market operations |
 | **Spread** | Buy/sell PLEX spread between hubs |
 
+> Paths that rely on market-disabled items are suppressed by backend filters.
+
 Each path shows:
 - ISK/hour potential
 - ROI percentage
@@ -29,7 +31,7 @@ Shows PLEX order book liquidity at the **top 5 price levels** for both buy and s
 
 #### Cross-Hub Arbitrage
 
-Price comparisons across major market hubs (Jita, Amarr, Dodixie, Rens, Hek). Highlights profitable inter-hub transfers.
+Price comparisons across major market hubs (Jita, Amarr, Dodixie, Rens). Highlights profitable inter-hub transfers.
 
 ### SP Farm
 

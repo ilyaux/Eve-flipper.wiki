@@ -1,29 +1,27 @@
 # Getting Started
 
-This guide will help you download, run, and make your first profitable trade scan.
+This guide covers first launch and your first scan.
 
 ## Download
 
-1. Go to the [Releases page](https://github.com/ilyaux/Eve-flipper/releases)
-2. Download the binary for your platform:
+Get binaries from [Releases](https://github.com/ilyaux/Eve-flipper/releases):
 
 | Platform | File |
 |----------|------|
-| Windows (x64) | `eve-flipper-windows-amd64.exe` |
-| Linux (x64) | `eve-flipper-linux-amd64` |
-| Linux (ARM64) | `eve-flipper-linux-arm64` |
-| macOS (Intel) | `eve-flipper-darwin-amd64` |
-| macOS (Apple Silicon) | `eve-flipper-darwin-arm64` |
+| Windows x64 | `eve-flipper-windows-amd64.exe` |
+| Linux x64 | `eve-flipper-linux-amd64` |
+| Linux ARM64 | `eve-flipper-linux-arm64` |
+| macOS Intel | `eve-flipper-darwin-amd64` |
+| macOS Apple Silicon | `eve-flipper-darwin-arm64` |
 
 ## Run
 
-### Windows
-Double-click `eve-flipper-windows-amd64.exe` or run from command prompt:
+Windows:
 ```cmd
 eve-flipper-windows-amd64.exe
 ```
 
-### Linux / macOS
+Linux/macOS:
 ```bash
 chmod +x eve-flipper-*
 ./eve-flipper-linux-amd64
@@ -31,54 +29,49 @@ chmod +x eve-flipper-*
 
 ## First Launch
 
-On first launch, EVE Flipper will:
-1. Download the Static Data Export (SDE) — ~80 MB, takes 1-2 minutes
-2. Create `flipper.db` SQLite database
-3. Start the web server on `http://127.0.0.1:13370`
+On first start EVE Flipper will:
+1. load/download required SDE data,
+2. create `flipper.db`,
+3. start web UI at `http://127.0.0.1:13370`.
 
-Open your browser and navigate to **http://127.0.0.1:13370**
+Open that URL in browser.
 
-## Your First Scan
+## First Scan (Radius Tab)
 
-### Quick Radius Scan
+1. Enter **System** (example: `Jita`).
+2. Set **Cargo Capacity**.
+3. Set **Buy Radius** / **Sell Radius**.
+4. Set **Min Margin** and fees.
+5. Click **Scan**.
 
-1. **Enter a system name** — e.g., "Jita" or "Amarr"
-2. **Set cargo capacity** — your ship's cargo in m³
-3. **Set buy/sell radius** — jump range (0 = same station)
-4. **Click "Scan"**
+Then sort by `Profit`, `Margin`, or `Profit/Jump`.
 
-The scanner will find items where you can:
-- **Buy** at a low price within your buy radius
-- **Sell** at a higher price within your sell radius
-- **Profit** after accounting for taxes and fees
-
-### Understanding Results
-
-| Column | Meaning |
-|--------|---------|
-| **Profit** | Total profit for buying max units |
-| **Margin %** | Percentage profit after fees |
-| **Jumps** | Total jumps (buy + sell) |
-| **Daily Volume** | How many units trade per day |
-
-> **Tip:** Sort by "Profit/Jump" for the best ISK efficiency!
+For same-station market making use [[Station Trading]].
 
 ## Next Steps
 
-- [[Station Trading]] — Learn same-station trading
-- [[Metrics Reference]] — Understand all the numbers
-- [[Scam Detection]] — Avoid risky trades
-- [[EVE SSO Login]] — Connect your character for P&L, orders, and undercut monitoring
-- [[War Tracker]] — Find opportunities in conflict zones
-- [[Watchlist]] — Track your favorite items with alerts
+- [[Station Trading]]
+- [[Region Arbitrage]]
+- [[Route Trading]]
+- [[Contract Scanner]]
+- [[Scam Detection]]
+- [[EVE SSO Login]]
+- [[War Tracker]]
 
 ## Troubleshooting
 
-### "SDE: loading..."
-Wait for the first-time download to complete (1-2 minutes).
+### Port in use
 
-### Port already in use
-Change the port: `eve-flipper --port 8080`
+```bash
+eve-flipper --port 8080
+```
 
-### ESI errors
-The EVE API may be temporarily unavailable. Check [ESI status](https://esi.evetech.net/status.json).
+### LAN access
+
+```bash
+eve-flipper --host 0.0.0.0
+```
+
+### ESI issues
+
+Check ESI status: https://esi.evetech.net/status.json

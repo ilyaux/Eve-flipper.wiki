@@ -12,11 +12,19 @@ The CTS is a weighted score that combines multiple factors into a single "qualit
 
 **Formula:**
 ```
-CTS = (SpreadROI × 0.25) + (OBDS × 0.15) + ((100 - DRVI) × 0.15) +
-      ((100 - CI) × 0.10) + ((100 - SDS) × 0.20) + (Volume × 0.15)
+CTS = weighted normalized mix of:
+      SpreadROI, OBDS, DRVI, CI, SDS, Volume
 ```
 
-*All components normalized to 0-100 scale before weighting*
+Balanced profile default weights:
+- SpreadROI `0.25`
+- OBDS `0.15`
+- DRVI `0.15`
+- CI `0.10`
+- SDS `0.20`
+- Volume `0.15`
+
+Aggressive/Defensive profiles use different weights.
 
 **Color coding:**
 - 🟢 **Green (70+)** — Excellent opportunity
@@ -42,27 +50,29 @@ Profit as a percentage of your investment.
 Margin % = (Profit Per Unit / Effective Buy Price) × 100
 ```
 
-#### Daily Profit (Total Profit)
+#### Daily Profit
 Estimated daily profit based on historical volume.
 
 ```
-Daily Profit = Profit Per Unit × Harmonic Daily Share
+Theoretical Daily Profit = Profit Per Unit × DailyShare
 ```
 
-See [Harmonic Daily Share](#harmonic-daily-share) below for how the share is computed.
+Where `DailyShare` is bounded by both S2B and BfS side-flow estimates and harmonic competition share.
+
+`DailyProfit` in results is the **realizable** daily estimate:
+- execution-aware when profitable fill exists
+- conservative fallback when direct execution evidence is unavailable
+- capped not to exceed theoretical spread-only baseline
 
 #### SpreadROI (Period ROI)
 Realistic spread profitability over a configurable period (default 90 days).
 
 ```
-SpreadROI = (Typical Sell − Typical Buy) / Typical Buy × 100
+SpreadROI = median over period of:
+            (Daily High − Daily Low) / Daily Low × 100
 ```
 
-Where:
-- **Typical Buy** = 10th percentile of daily low prices
-- **Typical Sell** = 90th percentile of daily high prices
-
-This percentile approach filters outlier spikes/crashes and measures the realistic trading spread available to station traders, not buy-and-hold ROI.
+This measures typical intraday spread, avoiding trend inflation from cross-day percentiles.
 
 ---
 
@@ -188,7 +198,12 @@ A new player entering the market is conservatively placed at the **median positi
 - Your position: ceil(5/2) = 3
 - Your share: 100 × (1/3) / 2.28 ≈ 14.6 units/day
 
-Used in **Daily Profit** and **Total Profit** calculations for both Radius Scan and Station Trading.
+Implementation notes:
+- Median-position model is used (`position = ceil((competitors+1)/2)`).
+- Result is rounded and clamped to `[0, dailyVolume]`.
+- On very thin markets, harmonic share can be `0` (no artificial floor to `1` unit).
+
+Used for daily throughput/profit estimation (not full-book total-profit notional).
 
 ### Execution-Plan Derived Metrics
 
@@ -234,17 +249,18 @@ Shown as ⚠️ in the results table.
 ## Capital Metrics
 
 ### Capital Required
-Total ISK needed to buy all units from current buy orders.
+Cycle ISK needed for tradable quantity (min buy/sell depth) at effective buy price.
 
 ```
-Capital Required = Σ(Order Price × Order Volume)
+Capital Required ≈ EffectiveBuyPrice × TradableUnits
 ```
 
 ### Now ROI
-Instant return if you could execute all orders immediately.
+Execution-aware return signal for current book conditions.
 
 ```
-Now ROI = Total Profit / Capital Required × 100
+NowROI uses execution-derived expected profit per unit when available,
+otherwise it falls back to baseline margin%.
 ```
 
 ---

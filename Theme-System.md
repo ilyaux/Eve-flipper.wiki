@@ -1,80 +1,51 @@
 # Theme System
 
-EVE Flipper includes a built-in theme engine with dark/light modes, multiple color palettes, and full customization support.
+EVE Flipper includes runtime theme switching with palette, mode, and font-size controls.
 
 ## Modes
 
-| Mode | Description |
-|------|-------------|
-| **Dark** | Dark background with light text (default) |
-| **Light** | Light background with dark text |
-| **Auto** | Follows your operating system preference |
+- `dark`
+- `light`
+- `auto` (follows OS preference)
 
 ## Built-in Palettes
 
-Several pre-designed color schemes are available out of the box. Each palette defines colors for:
-- **Accent** — Primary highlight color (buttons, links, active elements)
-- **Background** — Main background color
-- **Panel** — Card/panel background
-- **Border** — Border and separator colors
-- **Text** — Primary and secondary text colors
-- **Dim** — Muted/secondary text
+Current built-ins:
+- `classic`
+- `caldari`
+- `amarr`
+- `minmatar`
+- `gallente`
+- `serpentis`
+
+Each palette defines core CSS variables (`bg/panel/accent/text/dim/success/error/border`) and derived UI colors.
 
 ## Custom Palettes
 
-### Creating a Custom Palette
-
-1. Open the **Theme Switcher** (palette icon in the header)
-2. Click **"Create Custom"**
-3. Use the **color picker** for each color variable
-4. Changes apply **live** as you edit — preview in real-time
-5. Name your palette and save
-
-### Per-Mode Customization
-
-You can set different palettes for dark and light modes. Your dark mode palette won't affect light mode and vice versa.
-
-### Import & Export
-
-Share custom palettes with other users:
-
-- **Export** — Copies your palette as JSON to clipboard
-- **Import** — Paste a JSON palette from clipboard
-
-This makes it easy to share themes in Discord or on forums.
+Theme switcher supports:
+- create custom palette from current colors
+- separate dark/light color sets inside one custom palette
+- edit/delete custom palettes
+- import/export via clipboard JSON
 
 ## Font Size
 
-Five font size levels are available:
+Available sizes:
+- `XS`, `S`, `M`, `L`, `XL`
 
-| Size | Label |
-|------|-------|
-| **XS** | Extra small |
-| **S** | Small |
-| **M** | Medium (default) |
-| **L** | Large |
-| **XL** | Extra large |
-
-Font size affects all UI elements proportionally.
-
-## How to Access
-
-Click the **palette icon** (🎨) in the application header bar to open the Theme Switcher panel.
+Current default is **S** (`sm`, 13px base).
 
 ## Storage
 
-Theme preferences are stored in your browser's `localStorage`:
-- Selected mode (dark/light/auto)
-- Active palette name
-- Custom palette definitions
-- Font size preference
+Theme state is persisted in `localStorage`:
+- `eve-flipper-theme` (mode, active palette, font size)
+- `eve-flipper-custom-palettes` (custom palette definitions)
 
-Settings persist between sessions and page reloads.
+## Technical Notes
+
+- Theme is applied via `html[data-mode][data-palette]` and CSS variables.
+- Custom palette preview is applied live and can be reverted on cancel.
 
 ## See Also
 
-- [[Configuration]] — Other application settings
-
----
-
-[← Back to Home](Home)
+- [[Configuration]]

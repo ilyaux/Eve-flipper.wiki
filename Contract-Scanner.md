@@ -1,185 +1,99 @@
 # Contract Scanner
 
-The Contract Scanner analyzes **public item exchange contracts** and compares them to current market prices. It finds contracts priced below market value — opportunities to buy cheap and resell on the market.
+Contract Scanner analyzes **public item-exchange contracts** and compares contract price vs market liquidation value.
 
-It supports two profitability modes:
-- **Instant Liquidity**: assumes immediate sell into current buy orders ("realizable now")
-- **Horizon Mode**: estimates expected profit over a holding period with fill probability and carry cost
+It supports two modes:
+- **Instant liquidation**: evaluates what can be sold immediately into buy-book depth inside sell scope
+- **Horizon mode**: estimates conservative liquidation over hold period with confidence and carry cost
 
-## How It Works
+## Scope and Data Flow
 
-1. Fetches all public **item exchange contracts** from ESI
-2. Calculates the **market value** of items in each contract
-3. Compares contract price vs market value
-4. Computes either instant profit or horizon-based expected profit
-5. Flags contracts where you can profit by buying and reselling
+Contract scan is **system + radius based** (not manual region picker):
 
-## Types of Contract Opportunities
+1. Resolve home system from input.
+2. Build buy scope from **Buy Radius** (and optional security constraint).
+3. Fetch contracts from regions intersecting buy scope.
+4. In instant mode, build sell scope from **Sell Radius** and fetch buy-book depth there.
+5. Evaluate only reachable contracts (pickup system must be inside buy scope).
 
-### Underpriced Contracts
-Someone selling items below market value:
-- Quick-sell liquidations
-- Mispriced bundles
-- Ignorance of true value
+## Parameters
 
-### Firesales
-Players quitting or moving, selling everything cheap:
-- Often include valuable items
-- Check all items in the contract
+Global scan params (shared with other tabs) still apply:
+- System
+- Buy Radius
+- Sell Radius (important for instant mode)
+- Min Margin
+- Fee model (legacy or split buy/sell fees)
+- Min route security
 
-### Blueprint Contracts
-BPOs and BPCs often mispriced:
-- Research levels matter
-- Check ME/TE efficiency
+Contract-specific filters:
 
-## Using Contract Scanner
-
-### Step 1: Select Region
-
-Choose which region to scan for contracts. Contracts are region-specific.
-
-**Best regions:**
-- The Forge (Jita area) — Most contracts
-- Domain (Amarr area) — Second most
-- Sinq Laison (Dodixie) — Gallente hub
-
-### Step 2: Configure Filters
-
-| Filter | Description | Recommended |
-|--------|-------------|-------------|
-| **Min Profit** | Minimum ISK profit | 1,000,000+ |
-| **Min Margin %** | Minimum profit percentage | 10% |
-| **Max Contract Price** | Budget limit | Your ISK |
-| **Instant Liquidity** | Require immediate liquidation into current buy orders | ON for low-risk flips |
-| **Hold Days** | Holding horizon for non-instant mode | 7-14 |
-| **Target Confidence %** | Required probability to liquidate within horizon | 70-90 |
-| **Require History** | Skip items with no market history | ON for safer estimates |
-
-### Step 3: Run Scan
-
-Click **"Scan Contracts"** to analyze. This may take time as it:
-1. Fetches all public contracts
-2. Looks up market prices for each item
-3. Calculates total value vs contract price
-4. Applies scam detection
-
-## Understanding Results
-
-### Columns
-
-| Column | Description |
-|--------|-------------|
-| **Contract** | Contract title/description |
-| **Location** | Station where contract is |
-| **Price** | Contract asking price |
-| **Market Value** | Sum of all items at market price |
-| **Profit** | Market Value - Price |
-| **Margin %** | Profit as percentage |
-| **Items** | Number of item types |
-| **Issuer** | Who created the contract |
-| **Expected Profit** | Horizon-adjusted expected profit (non-instant mode) |
-| **Sell Confidence** | Estimated probability of full liquidation within horizon |
-| **Est. Liquidation Days** | Bottleneck time estimate for full liquidation |
-
-### Risk Indicators
-
-| Icon | Meaning |
+| Filter | Meaning |
 |------|---------|
-| 🚨 | High risk — possible scam |
-| ⚠️ | Unusual pricing pattern |
-| ✅ | Looks legitimate |
+| **Min Contract Price** | Ignore very cheap bait contracts (default 10M) |
+| **Max Contract Margin** | Cap unrealistic margins (default 100%) |
+| **Min Priced Ratio** | Minimum share of included item types with valid pricing |
+| **Require History** | Require market history for valuation quality |
+| **Instant Liquidation** | Require immediate executable liquidation in sell scope |
+| **Exclude Rigs With Ship** | Conservative rig valuation in ship-containing contracts |
+| **Hold Days** | Horizon length for non-instant modeling |
+| **Target Confidence** | Minimum full-liquidation probability for horizon mode |
 
-## Scam Detection
+## Profit Model
 
-The Contract Scanner includes built-in scam detection for common tricks:
+### Instant liquidation
+- Uses order-book execution depth (not top-line price only)
+- Applies sell-side taxes/fees
+- Requires full pricing coverage for included items in chosen liquidation system
 
-### 1. Similar Name Scam
-- Contract says "PLEX" but contains "Plastic Wrap"
-- Items named similarly to expensive items
-- **Detection:** Name similarity check
+### Horizon mode
+- Uses conservative price/historical fill assumptions
+- Computes:
+  - `SellConfidence`
+  - `EstLiquidationDays`
+  - `ConservativeValue`
+  - `CarryCost`
+  - `ExpectedProfit`
 
-### 2. Overpriced Junk
-- One valuable item + mountains of junk
-- Total looks cheap, valuable item is the contract price
-- **Detection:** Value distribution analysis
+Results are ranked by expected profit KPI and capped to safe working set limits.
 
-### 3. Blueprint Scam
-- BPC sold as if it were BPO
-- Unresearched BPO at researched prices
-- **Detection:** Blueprint type flagging
+## Built-in Safety Heuristics
 
-### 4. Faction Item Scam
-- Meta module sold as faction
-- Similar names, vastly different values
-- **Detection:** Item category matching
+The scanner drops contracts when:
+- Contract type is not `item_exchange`
+- Contract is expired
+- Location is unreachable in configured scope
+- Pricing coverage is too low (`MinPricedRatio`)
+- Additional required items cannot be priced
+- Suspicious history/price-deviation patterns exceed thresholds
+- Margin exceeds `Max Contract Margin`
 
-## Profit Calculation
+## Result Columns
 
-```
-Instant mode:
-Market Value = Σ (Item Price × Quantity) for all items
-Profit = Market Value - Contract Price - Broker Fees - Sales Tax
-Margin = (Profit / Contract Price) × 100
+| Column | Meaning |
+|------|---------|
+| `Title` | Contract title or auto-generated item summary |
+| `Price` | Contract ISK price |
+| `MarketValue` | Estimated gross market value of included items |
+| `Profit` | Immediate profit estimate |
+| `ExpectedProfit` | Horizon-aware conservative profit |
+| `SellConfidence` | Probability of full liquidation in horizon |
+| `EstLiquidationDays` | Estimated days to liquidate bottleneck |
+| `Margin` | Margin percentage |
+| `Volume` | Contract volume (m3) |
+| `Station/System/Region` | Pickup location |
+| `LiquidationSystem/Region` | Chosen sell system (instant mode) |
+| `Jumps` / `ProfitPerJump` | Route efficiency |
+| `ItemCount` | Total included quantity count |
 
-Non-instant mode:
-Expected Profit = (Conservative liquidation value × Sell confidence) - Contract price - Carry cost
-Expected Margin = Expected Profit / Contract price
-```
+## Notes
 
-**Notes:**
-- Instant mode uses **buy-order liquidation** assumptions (realizable now).
-- Non-instant mode models liquidation speed from history and applies a conservative haircut + carry cost.
-
-## Tips for Contract Flipping
-
-### Do's ✅
-
-- **Verify in-game** — Always check contract details before accepting
-- **Check all items** — Scammers hide bad items in good bundles
-- **Know your items** — Specialize in categories you understand
-- **Act fast** — Good deals go quickly
-
-### Don'ts ❌
-
-- **Don't trust titles** — "PLEX 10% OFF!" is usually a scam
-- **Don't skip verification** — 2 minutes of checking saves millions
-- **Don't buy BPCs blindly** — Always check runs and research
-- **Don't ignore location** — Items in null-sec may be hard to retrieve
-
-## Contract Types Supported
-
-| Type | Supported | Notes |
-|------|-----------|-------|
-| Item Exchange | ✅ | Main focus |
-| Auction | ❌ | Too variable |
-| Courier | ❌ | Different mechanics |
-
-## Example Workflow
-
-1. **Scan** contracts in The Forge
-2. **Find** contract: "Ship Bundle" for 50M ISK
-3. **Check** market value: 75M ISK
-4. **Verify** in-game:
-   - All items present as expected
-   - No similar-name tricks
-   - Location is accessible
-5. **Accept** contract
-6. **Sell** items on market
-7. **Profit** ~25M ISK (minus fees)
-
-## Common Profitable Categories
-
-| Category | Why Profitable |
-|----------|---------------|
-| **Deadspace modules** | Often mispriced |
-| **Faction items** | Complex pricing |
-| **Blueprints** | Research value ignored |
-| **Implants** | Price varies widely |
-| **SKINs** | Hard to price correctly |
-| **Abyssal modules** | Unique stats |
+- Supported contract type: **Item Exchange** only.
+- Contract details popup can open full contract contents and in-game contract window (when logged in).
+- `Exclude Rigs With Ship` is recommended for safer valuation of fitted hull bundles.
 
 ## See Also
 
-- [[Scam Detection]] — How scams are detected
-- [[Radius Scan]] — Market order trading
-- [[Region Arbitrage]] — Cross-region trading
+- [[Scam Detection]]
+- [[Execution Plan]]
+- [[Region Arbitrage]]

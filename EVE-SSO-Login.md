@@ -8,14 +8,14 @@ EVE SSO is CCP's OAuth2 authentication system. It allows third-party application
 
 ## What Data Can EVE Flipper Access?
 
-When you log in, EVE Flipper requests these **scopes** (permissions):
+When you log in, EVE Flipper requests market/wallet/skills/location scopes used by character analytics and in-game UI helpers.
 
-| Scope | Data Access |
-|-------|-------------|
-| `esi-markets.read_character_orders.v1` | Your active market orders |
-| `esi-wallet.read_character_wallet.v1` | Wallet balance and transactions |
-| `esi-skills.read_skills.v1` | Skills (for fee calculations) |
-| `esi-location.read_location.v1` | Current character location |
+Typical data accessed:
+- Active market orders
+- Wallet balance and wallet transactions
+- Skills (for fee context)
+- Current location
+- Accessible structures for station scanning
 
 **EVE Flipper CANNOT:**
 - Access your password
@@ -148,9 +148,12 @@ Tokens expire after some time. Simply click **"Login"** again to refresh.
 
 ## Multiple Characters
 
-Currently, EVE Flipper supports **one character at a time**. To switch:
-1. Logout
-2. Login with different character
+EVE Flipper supports **multiple saved characters**:
+- Add more characters by logging in again
+- Switch active character via selector (`POST /api/auth/character/select`)
+- Remove a saved character (`DELETE /api/auth/characters/{characterID}`)
+
+For several endpoints, you can query aggregated data with `scope=all` (or `character_id=all`).
 
 ## Privacy
 
@@ -170,9 +173,12 @@ For developers:
 | `GET /api/auth/callback` | OAuth callback (internal) |
 | `GET /api/auth/status` | Check login status |
 | `POST /api/auth/logout` | Clear session |
+| `POST /api/auth/character/select` | Set active character |
+| `DELETE /api/auth/characters/{id}` | Delete saved character |
 | `GET /api/auth/character` | Get character data (all tabs) |
-| `GET /api/auth/portfolio?period=30d` | P&L for given period |
-| `GET /api/auth/portfolio/risk` | Risk assessment |
+| `GET /api/auth/portfolio?days=30` | P&L (+ risk summary in response) |
+| `GET /api/auth/orders/desk` | Order desk recommendations |
+| `GET /api/auth/portfolio/optimize?days=90` | Portfolio optimization |
 | `GET /api/auth/undercuts` | Undercut analysis |
 | `GET /api/auth/location` | Current character location |
 
@@ -182,15 +188,12 @@ For developers:
 {
   "character_id": 123456789,
   "character_name": "Your Character",
-  "wallet_balance": 1500000000,
+  "wallet": 1500000000,
   "orders": [...],
   "order_history": [...],
   "transactions": [...],
-  "skills": {
-    "accounting": 5,
-    "broker_relations": 4,
-    "trade": 5
-  }
+  "skills": {...},
+  "risk": {...}
 }
 ```
 

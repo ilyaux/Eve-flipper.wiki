@@ -1,14 +1,15 @@
 # Corp Dashboard
 
-> **Status: Development** — The Corp Dashboard is currently available in development builds only. It is not yet included in release builds.
+Corp Dashboard supports two backend modes:
+- `mode=demo` (default, no corp auth required)
+- `mode=live` (character auth + corp access required)
 
-The **Corp Dashboard** provides corporation-level analytics for directors and officers. It aggregates wallet, industry, mining, and market data across your entire corporation.
+The **Corp Dashboard** provides corporation-level analytics. It aggregates wallet, industry, mining, and market data across the corporation scope available to your character/token.
 
 ## Requirements
 
-- **EVE SSO Login** — Must be logged in ([[EVE SSO Login]])
-- **Director role** — Your character must have Director or CEO role in the corporation
-- **Demo mode** — Available without login for testing with sample data
+- **Demo mode** works without login
+- **Live mode** needs [[EVE SSO Login]] and valid corp-access scopes/permissions
 
 ## Tabs
 
@@ -73,6 +74,8 @@ GET /api/corp/orders     — Market orders
 GET /api/corp/industry   — Manufacturing jobs
 GET /api/corp/mining     — Mining ledger
 ```
+
+Use `?mode=demo` or `?mode=live` on each endpoint.
 
 ## See Also
 

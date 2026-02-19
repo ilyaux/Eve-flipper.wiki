@@ -42,12 +42,12 @@ Use the search input at the top to filter entries by system name, region, or any
 
 ### Load to Tab
 
-For **Station** and **Route** scans, clicking **"Load"** on a history entry will:
+Clicking **Load** on a history entry restores the corresponding tab and cached results:
 1. Restore the scan parameters to the corresponding tab
 2. Display the original results in the results table
 3. Switch to the correct tab automatically
 
-For other scan types, only the parameters are restored and you can re-run the scan.
+Supported result restore: Radius, Region, Contracts, Station, Route.
 
 ### Pagination
 
@@ -59,7 +59,7 @@ History loads in batches. Click **"Load More"** at the bottom to fetch the next 
 |--------|-------------|
 | **Load** | Restore results and parameters to the active tab |
 | **Delete** | Remove a single history entry (with confirmation) |
-| **Clear Old** | Remove entries older than 24 hours |
+| **Clear Old** | Remove entries older than N days (default: 7) |
 
 ### Toast Notifications
 
@@ -74,9 +74,12 @@ History is stored in the local SQLite database (`flipper.db`). Tables:
 | Table | Purpose |
 |-------|---------|
 | `scan_history` | Scan parameters, timestamp, result count |
+| `flip_results` | Radius/Region scan result snapshots |
+| `station_results` | Station trading result snapshots |
+| `contract_results` | Contract scan result snapshots |
 | `route_results` | Detailed route waypoints and hop data |
 
-Deleting or clearing history also cleans up associated route results.
+Deleting/clearing history also removes associated rows from result tables.
 
 ## Tips
 

@@ -77,7 +77,7 @@ Results are sorted by **CTS (Composite Trading Score)** by default — a weighte
 |--------|-------------|
 | **CTS** | Overall quality score (0-100). Green = good, Red = risky |
 | **Profit/Unit** | ISK profit per single item after fees |
-| **Expected Profit/Unit** | Slippage-aware profit estimate from current book depth |
+| **Expected Profit/Unit** | Slippage-aware estimate from current book depth |
 | **Margin %** | Profit as percentage of investment |
 | **P.ROI %** | SpreadROI — realistic spread profitability (90 days) |
 | **Buy/Day** | Average daily volume (demand) |
@@ -85,7 +85,9 @@ Results are sorted by **CTS (Composite Trading Score)** by default — a weighte
 | **D.O.S.** | Days of Supply (lower = faster turnover) |
 | **SDS** | Scam Detection Score (lower = safer) |
 
-> **Note:** All scan results are returned without artificial limits — the engine returns every match that passes your filters, up to a safety cap of 5000 results.
+> **Note:** Station scan has two backend caps for performance:
+> 1) enrichment working set cap (`5000`) and
+> 2) final returned rows cap (`1500`, top by CTS).
 
 #### Risk Indicators
 
@@ -94,7 +96,12 @@ Results are sorted by **CTS (Composite Trading Score)** by default — a weighte
 
 ## Fee Calculation
 
-EVE Flipper calculates profit with these fees:
+EVE Flipper supports two fee modes:
+
+1) **Unified fees** (`broker_fee` + `sales_tax_percent`)  
+2) **Split fees per side** (`buy_*` / `sell_*`) for more realistic maker modeling
+
+Unified default example:
 
 | Fee | Default | Description |
 |-----|---------|-------------|
@@ -136,7 +143,8 @@ Station Trading supports **player-owned structures** (Citadels, Engineering Comp
 - Toggle **"Include Structures"** to scan player structures alongside NPC stations
 - Requires [[EVE SSO Login]] — structures are discovered via your character's market orders in the region
 - Structure names are resolved via ESI with auth token
-- When disabled, player structure results are automatically filtered out
+- In radius/all-stations modes, structure scope is expanded to systems in scan scope (not only preloaded IDs)
+- When disabled, structure rows are excluded backend-side even if a structure station ID was selected earlier
 
 > **Tip:** Major trade hubs like the Tranquility Trading Tower (TTT) in Perimeter are player structures. Enable this toggle to include them.
 
@@ -147,6 +155,7 @@ Click the **📊** button on any result row to open the **Station Execution Calc
 - Limit order fill simulation at current bid/ask
 - Broker fee and sales tax applied to profit calculation
 - When history is available: Kyle's λ (linear impact), η (sqrt impact), n* (TWAP slices)
+- Execution request uses the row's own region/system identifiers in multi-region radius scans
 
 See [[Execution Plan]] for details.
 
