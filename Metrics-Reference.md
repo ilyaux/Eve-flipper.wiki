@@ -1,308 +1,315 @@
 # Metrics Reference
 
-EVE Flipper calculates advanced metrics for Station Trading to help you make informed decisions. This page explains each metric in detail.
+This page documents how major metrics are computed in the current engine.
 
-## Core Metrics
+Last reviewed: **March 4, 2026**
 
-### CTS — Composite Trading Score
+## Scope
 
-**Range:** 0-100 (higher is better)
+Metrics are not identical across all modules.
 
-The CTS is a weighted score that combines multiple factors into a single "quality" rating.
+- **Flipper (Radius) / Regional Trade**: execution-aware flip metrics, flow metrics, history trend.
+- **Station Trading**: full risk/liquidity/score stack (CTS, SDS, VWAP, DRVI/PVI, OBDS, DOS, flow split).
+- **Character Risk tab**: portfolio VaR/ES/risk-score analytics.
 
-**Formula:**
-```
-CTS = weighted normalized mix of:
-      SpreadROI, OBDS, DRVI, CI, SDS, Volume
-```
+## 1) Fee and Profit Base (Shared)
 
-Balanced profile default weights:
-- SpreadROI `0.25`
-- OBDS `0.15`
-- DRVI `0.15`
-- CI `0.10`
-- SDS `0.20`
-- Volume `0.15`
+The engine uses two fee modes.
 
-Aggressive/Defensive profiles use different weights.
+### Legacy mode (`split_trade_fees = false`)
 
-**Color coding:**
-- 🟢 **Green (70+)** — Excellent opportunity
-- 🟡 **Yellow (40-69)** — Moderate, needs research
-- 🔴 **Red (<40)** — High risk or low profitability
+- buy-side fees: broker only
+- sell-side fees: broker + tax
 
----
+### Split mode (`split_trade_fees = true`)
 
-### Profit Metrics
+- buy-side fees: `buy_broker + buy_tax`
+- sell-side fees: `sell_broker + sell_tax`
 
-#### Profit Per Unit
-Net profit for a single item after all fees.
+### Multipliers
 
-```
-Profit = (Sell Price × 0.92 × 0.97) - (Buy Price × 1.03)
-```
-*Assuming 8% sales tax and 3% broker fee*
-
-#### Margin %
-Profit as a percentage of your investment.
-
-```
-Margin % = (Profit Per Unit / Effective Buy Price) × 100
+```text
+buyCostMult      = 1 + (buyBroker + buyTax) / 100
+sellRevenueMult  = 1 - (sellBroker + sellTax) / 100
 ```
 
-#### Daily Profit
-Estimated daily profit based on historical volume.
+Then:
 
-```
-Theoretical Daily Profit = Profit Per Unit × DailyShare
-```
-
-Where `DailyShare` is bounded by both S2B and BfS side-flow estimates and harmonic competition share.
-
-`DailyProfit` in results is the **realizable** daily estimate:
-- execution-aware when profitable fill exists
-- conservative fallback when direct execution evidence is unavailable
-- capped not to exceed theoretical spread-only baseline
-
-#### SpreadROI (Period ROI)
-Realistic spread profitability over a configurable period (default 90 days).
-
-```
-SpreadROI = median over period of:
-            (Daily High − Daily Low) / Daily Low × 100
+```text
+ProfitPerUnit = (SellPrice * sellRevenueMult) - (BuyPrice * buyCostMult)
+MarginPercent = ProfitPerUnit / (BuyPrice * buyCostMult) * 100
 ```
 
-This measures typical intraday spread, avoiding trend inflation from cross-day percentiles.
+## 2) Execution / Slippage Metrics
 
----
+Execution simulation walks the order book by price levels.
 
-## Volume & Liquidity Metrics
+- **ExpectedBuyPrice**: volume-weighted fill on asks (buy simulation)
+- **ExpectedSellPrice**: volume-weighted fill on bids (sell simulation)
+- **FilledQty**: largest executable profitable quantity for the tested target
+- **CanFill**: true if requested quantity is fully fillable
+- **RealProfit**: net expected ISK for executable quantity (after fees)
+- **ExpectedProfit**: per-unit expected net profit
+- **SlippageBuyPct / SlippageSellPct**:
 
-### Buy Units/Day (Buy/Day)
-Average number of units traded per day, calculated from the last 7 days of market history.
-
-**Interpretation:**
-- **> 100/day** — High liquidity, quick turnover
-- **10-100/day** — Moderate, may take time to sell
-- **< 10/day** — Low liquidity, capital may be locked
-
-### B v S Ratio (Buy vs Sell)
-Balance between demand and supply.
-
-```
-B v S Ratio = Buy Units per Day / Sell Units per Day
+```text
+slippage% = (expected_price - best_price) / best_price * 100
 ```
 
-**Interpretation:**
-| Ratio | Meaning |
-|-------|---------|
-| **> 1.5** | Strong demand — good for sellers |
-| **1.0 - 1.5** | Balanced market |
-| **0.5 - 1.0** | More supply than demand |
-| **< 0.5** | Oversupply — hard to sell |
+(sell side sign is inverted so worse sell fills are positive slippage impact in UI logic)
 
-### D.O.S. — Days of Supply
-How many days it would take to sell all current stock at the current demand rate.
+## 3) Flow Split Metrics (S2B / BfS)
 
-```
-D.O.S. = Current Sell Volume / Buy Units per Day
+The model enforces:
+
+```text
+S2BPerDay + BfSPerDay = totalPerDay
 ```
 
-**Interpretation:**
-- **< 3 days** — Fast turnover, low risk
-- **3-10 days** — Moderate
-- **> 10 days** — Slow market, capital locked
+Where:
 
----
+- **S2BPerDay**: estimated daily sells into buy orders
+- **BfSPerDay**: estimated daily buys from sell orders
+- **S2BBfSRatio**: `S2BPerDay / BfSPerDay`
 
-## Price Metrics
+Split model:
 
-### VWAP — Volume-Weighted Average Price
-The average price weighted by trading volume over the last 30 days.
+1. Prior = neutral `0.5 / 0.5`
+2. Signal from depth imbalance with sqrt damping:
 
-```
-VWAP = Σ(Price × Volume) / Σ(Volume)
-```
-
-VWAP is more reliable than a simple average because it accounts for how much actually traded at each price.
-
-### Price High / Price Low
-Maximum and minimum prices over the analysis period (default 90 days).
-
-Used for:
-- Detecting extreme current prices
-- Setting price limit filters
-
-### DRVI — Daily Range Volatility Index
-Measures intraday price volatility. Lower is better for station trading.
-
-```
-DRVI = StdDev of ((Daily High − Daily Low) / Daily Average)
+```text
+signalShare = sqrt(buyDepth) / (sqrt(buyDepth) + sqrt(sellDepth))
 ```
 
-> **Note:** Previously called "PVI". Renamed to avoid confusion with the classic Positive Volume Index (Norman Fosback, 1976).
+3. Confidence from depth coverage vs daily flow
+4. Blend prior + signal by confidence
+5. Clamp tails (3% minimum on each side) to avoid brittle 0/100 splits
 
-**Interpretation:**
-- **< 10%** — Stable prices, safe to trade
-- **10-25%** — Moderate volatility
-- **> 25%** — High volatility, risky
+Special cases:
 
----
+- no depth both sides -> 50/50
+- one side missing -> 3/97 split toward available side
 
-## Order Book Metrics
+## 4) History Metrics (Used in Multiple Tabs)
 
-### OBDS — Order Book Depth Score
-Measures how much ISK is available within ±5% of the best price.
+- **DailyVolume**: average daily volume over 7-day window
+- **Velocity**: `DailyVolume / totalListedQuantity`
+- **PriceTrend**: Theil-Sen robust slope over 7-day average prices, converted to percent
 
-```
-OBDS = min(Buy Depth, Sell Depth) / Capital Required
-```
+## 5) Station Trading Metrics
 
-**Interpretation:**
-- **> 1.0** — Deep order book, can execute large orders
-- **0.5-1.0** — Moderate depth
-- **< 0.5** — Thin order book, large orders may slip
+## VWAP
 
-### CI — Competition Index
-Number of competing orders, with extra weight for "0.01 ISK wars."
+30-day volume-weighted average:
 
-```
-CI = Order Count + (Tight Spread Orders × 2)
+```text
+VWAP = Σ(avg_price_day * volume_day) / Σ(volume_day)
 ```
 
-**Interpretation:**
-| CI Range | Meaning |
-|----------|---------|
-| **< 5** | Low competition — relaxed, fewer updates needed |
-| **5-15** | Moderate — expect occasional undercutting |
-| **> 15** | High — aggressive market, frequent relisting needed |
+## DRVI (JSON field `PVI`)
 
-High CI means you'll need to update your orders frequently.
+Daily Range Volatility Index:
 
-### Harmonic Daily Share
-
-Estimates a trader's expected daily volume share in a competitive market using a harmonic distribution model.
-
-In real markets, top-of-book orders fill disproportionately faster than deeper positions. The harmonic model assigns fill share proportional to `1/position`:
-
-```
-H(n) = 1 + 1/2 + 1/3 + ... + 1/n    (n-th harmonic number)
-Share at position k = DailyVolume × (1/k) / H(n)
+```text
+DRVI = stddev( (High - Low) / Average * 100 )
 ```
 
-A new player entering the market is conservatively placed at the **median position** `ceil(n/2)`, where `n = competitors + 1`. This gives a more realistic (and usually more conservative) estimate than the naive uniform model `DailyVolume / (competitors + 1)`.
+Notes:
 
-**Example:**
-- Daily volume: 100 units, 4 existing sellers (competitors)
-- Total participants: 5 → H(5) = 1 + 0.5 + 0.33 + 0.25 + 0.2 = 2.28
-- Your position: ceil(5/2) = 3
-- Your share: 100 × (1/3) / 2.28 ≈ 14.6 units/day
+- UI/API field name remains `PVI` for backward compatibility.
+- Semantically it is DRVI (volatility of daily range), not classic Positive Volume Index.
 
-Implementation notes:
-- Median-position model is used (`position = ceil((competitors+1)/2)`).
-- Result is rounded and clamped to `[0, dailyVolume]`.
-- On very thin markets, harmonic share can be `0` (no artificial floor to `1` unit).
+## Period ROI (`PeriodROI`)
 
-Used for daily throughput/profit estimation (not full-book total-profit notional).
+Current implementation is spread-style period ROI:
 
-### Execution-Plan Derived Metrics
-
-When available, scan results include fill price estimates from the order book:
-
-| Metric | Description |
-|--------|-------------|
-| **Expected Buy Price** | Volume-weighted fill price for buying the desired quantity |
-| **Expected Sell Price** | Volume-weighted fill price for selling |
-| **Expected Profit** | Profit after accounting for slippage |
-| **Slippage Buy %** | How much worse the buy fill is vs best ask |
-| **Slippage Sell %** | How much worse the sell fill is vs best bid |
-
----
-
-## Risk Metrics
-
-### SDS — Scam Detection Score
-
-**Range:** 0-100 (lower is better)
-
-Composite risk score based on multiple red flags:
-
-| Factor | Points | Trigger |
-|--------|--------|---------|
-| Price Deviation | +30 | Best buy < 50% of VWAP |
-| Volume Mismatch | +25 | Order volume > 10× daily volume |
-| Single Order Dominance | +25 | One order > 90% of total volume |
-| No Recent Trades | +20 | Zero trades in last 7 days |
-
-**Thresholds:**
-- **SDS < 30** — Safe
-- **SDS 30-49** — Caution, verify manually
-- **SDS ≥ 50** — High risk, likely scam 🚨
-
-### Extreme Price Flag
-Triggered when current price deviates more than 50% from historical VWAP.
-
-Shown as ⚠️ in the results table.
-
----
-
-## Capital Metrics
-
-### Capital Required
-Cycle ISK needed for tradable quantity (min buy/sell depth) at effective buy price.
-
-```
-Capital Required ≈ EffectiveBuyPrice × TradableUnits
+```text
+dailySpread% = (High - Low) / Low * 100
+PeriodROI    = median(dailySpread%) over selected period
 ```
 
-### Now ROI
-Execution-aware return signal for current book conditions.
+This replaced trend-inflated percentile variants.
 
+## OBDS (Order Book Depth Score)
+
+Liquidity inside ±5% near best prices:
+
+```text
+buyDepthISK  = ISK depth within 5% below best bid
+sellDepthISK = ISK depth within 5% above best ask
+OBDS         = min(buyDepthISK, sellDepthISK) / CapitalRequired
 ```
-NowROI uses execution-derived expected profit per unit when available,
-otherwise it falls back to baseline margin%.
+
+## CI (Competition Index)
+
+```text
+CI = number_of_orders + 2 * tightSpreadPairs
 ```
 
----
+`tightSpreadPairs` uses relative threshold `max(price*0.0001, 0.01 ISK)`.
 
-## Portfolio & Risk Metrics
+## SDS (Scam Detection Score, 0-100)
 
-These metrics are available on the [[Character Popup]] **Risk** tab when logged in via [[EVE SSO Login]].
+Additive rules (capped at 100):
 
-### Risk Score
+- +30: best buy < 50% of VWAP
+- +15: best sell > 200% of VWAP
+- +25: buy-book volume > 10x 7-day daily volume
+- +15: single buy order dominates >90%
+- +10: single sell order dominates >90%
+- +20: no trades in last 7 days
+- hard case: no buy orders -> 100
 
-**Range:** 0-100 (lower is better)
+Typical interpretation:
 
-A composite measure of your overall portfolio risk based on loss volatility and worst-day outcomes.
+- `<30`: safer
+- `30..49`: caution
+- `>=50`: high risk
 
-| Range | Level | Color |
-|-------|-------|-------|
-| 0-30 | Safe | Green |
-| 31-60 | Balanced | Amber |
-| 61-100 | High | Red |
+## DOS
 
-### VaR 99% — Value at Risk
+Station DOS:
 
-The maximum daily loss you would expect 99% of the time. In other words, on 99 out of 100 trading days, your loss should stay within this amount.
+```text
+DOS = SellVolume / BuyUnitsPerDay
+```
 
-### ES 99% — Expected Shortfall
+## CTS (Composite Trading Score, 0-100)
 
-The average loss on the **worst 1% of days**. This captures "tail risk" — how bad things get when they go really bad.
+Weighted normalized mix:
 
-### Worst Day Loss
+- `SpreadROI`
+- `OBDS`
+- `DRVI` (as `PVI`)
+- `CI`
+- `SDS`
+- `Volume`
 
-Your single largest daily loss (in ISK) within the analysis period.
+Default (**balanced**) weights:
 
-### Capacity Multiplier
+- SpreadROI: `0.25`
+- OBDS: `0.15`
+- DRVI: `0.15`
+- CI: `0.10`
+- SDS: `0.20`
+- Volume: `0.15`
 
-How much more capital you could deploy while keeping the same risk level.
+Profiles:
 
-> **Low sample warning:** When fewer than 20 trading days are available, VaR and ES are flagged as rough estimates.
+- **aggressive**: `SpreadROI 0.50, OBDS 0.18, DRVI 0.05, CI 0.07, SDS 0.10, Volume 0.10`
+- **defensive**: `SpreadROI 0.10, OBDS 0.25, DRVI 0.25, CI 0.10, SDS 0.25, Volume 0.05`
 
----
+UI coloring:
+
+- `CTS >= 70`: green
+- `CTS >= 40`: yellow
+- `< 40`: red
+
+## Daily Profit in Station Trading
+
+Internally:
+
+1. Estimate side shares with harmonic queue model on both sides
+2. Build baseline maker estimate (`TheoreticalDailyProfit`)
+3. If execution evidence exists, use execution-aware realizable value
+4. Otherwise apply conservative realization factor from confidence + competition
+5. Clamp:
+   - never above theoretical baseline
+   - never below zero
+
+Published field:
+
+- **DailyProfit** = conservative realizable daily estimate
+
+## 6) Regional Trade Metrics
+
+Regional rows expose `Day*` metrics (EVE Guru-like profile).
+
+## Core
+
+- **DayTargetDemandPerDay**: blended demand estimate from live flow + history
+- **DayTargetSupplyUnits**: target-side sell supply scope
+- **DayTargetDOS**:
+
+```text
+DayTargetDOS = DayTargetSupplyUnits / DayTargetDemandPerDay
+```
+
+capped at `9999` for stability.
+
+## Profit and ROI
+
+Per position:
+
+```text
+shippingCost     = shipping_rate * volume * purchase_units * jumps
+unitNowProfit    = targetNowPrice * sellRevenueMult - sourceAvgPrice * buyCostMult
+unitPeriodProfit = targetPeriodPrice * sellRevenueMult - sourceAvgPrice * buyCostMult
+DayNowProfit     = unitNowProfit * units - shippingCost
+DayPeriodProfit  = unitPeriodProfit * units - shippingCost
+```
+
+Capital:
+
+```text
+DayCapitalRequired = sourceAvgPrice * buyCostMult * units
+```
+
+ROI denominator includes shipping and minimum floor to avoid micro-cap explosions:
+
+- normal mode floor: `200,000 ISK`
+- sell-order mode floor: `1,000,000 ISK`
+
+Then:
+
+```text
+DayROINow    = DayNowProfit / roiDenominator * 100
+DayROIPeriod = DayPeriodProfit / roiDenominator * 100
+```
+
+ROI is hard-clamped to ±`10,000%`.
+
+## Trade Score (`DayTradeScore`, 0-100)
+
+Composite regional ranking from:
+
+- profitability (period ROI + period margin)
+- liquidity quality (demand + DOS)
+- confidence (history coverage, DRVI volatility, price dislocation, flow balance)
+
+Includes explicit penalties for:
+
+- no/low history coverage
+- extreme DOS
+- very high volatility
+- weak demand
+- suspicious dislocations
+
+And small bonuses for strong stable setups.
+
+## 7) Character Risk Metrics
+
+Risk tab computes realized daily PnL via FIFO matching and reports:
+
+- **RiskScore** (0-100), **RiskLevel** (`safe|balanced|high`)
+- **VaR95 / VaR99**
+- **ES95 / ES99**
+- **WorstDayLoss**
+- **CapacityMultiplier**
+
+Model notes:
+
+- VaR/ES:
+  - empirical for larger samples
+  - Cornish-Fisher adjusted for small samples
+- `LowSample = true` when sample days `< 20`
+- `Var99Reliable = true` only from `>= 30` days
+- volatility input uses EWMA (`lambda = 0.94`)
 
 ## See Also
 
-- [[Station Trading]] — How to use these metrics
-- [[Scam Detection]] — Detailed SDS explanation
-- [[Character Popup]] — P&L and Risk dashboards
+- [[Station Trading]]
+- [[Regional Trade]]
+- [[Execution Plan]]
+- [[Scam Detection]]
+- [[Character Popup]]
