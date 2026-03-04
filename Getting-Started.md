@@ -1,24 +1,26 @@
 # Getting Started
 
-This guide covers first launch and your first scan.
+This page covers the fastest path from download to first useful scan.
 
-## Download
+## 1) Download
 
-Get binaries from [Releases](https://github.com/ilyaux/Eve-flipper/releases):
+Get binaries from [Releases](https://github.com/ilyaux/Eve-flipper/releases).
 
-| Platform | File |
-|----------|------|
+Typical files:
+
+| Platform | Binary |
+|---|---|
 | Windows x64 | `eve-flipper-windows-amd64.exe` |
 | Linux x64 | `eve-flipper-linux-amd64` |
 | Linux ARM64 | `eve-flipper-linux-arm64` |
 | macOS Intel | `eve-flipper-darwin-amd64` |
 | macOS Apple Silicon | `eve-flipper-darwin-arm64` |
 
-## Run
+## 2) Run
 
 Windows:
-```cmd
-eve-flipper-windows-amd64.exe
+```powershell
+.\eve-flipper-windows-amd64.exe
 ```
 
 Linux/macOS:
@@ -27,52 +29,94 @@ chmod +x eve-flipper-*
 ./eve-flipper-linux-amd64
 ```
 
-## First Launch
+By default the app starts on:
 
-On first start EVE Flipper will:
-1. load/download required SDE data,
-2. create `flipper.db`,
-3. start web UI at `http://127.0.0.1:13370`.
+`http://127.0.0.1:13370`
 
-Open that URL in browser.
+## 3) First Launch
 
-## First Scan (Radius Tab)
+On first launch EVE Flipper will:
 
-1. Enter **System** (example: `Jita`).
-2. Set **Cargo Capacity**.
-3. Set **Buy Radius** / **Sell Radius**.
-4. Set **Min Margin** and fees.
-5. Click **Scan**.
+1. create/open `flipper.db`
+2. load local/cache data in `data/`
+3. start backend + embedded web UI
 
-Then sort by `Profit`, `Margin`, or `Profit/Jump`.
+Open `http://127.0.0.1:13370` in browser.
 
-For same-station market making use [[Station Trading]].
+## 4) First Scan (Recommended: Radius)
 
-## Next Steps
+1. Open `Flipper (Radius)` tab
+2. Set `System` (for example: `Jita`)
+3. Set `Cargo m3`
+4. Set `Buy Radius` and `Sell Radius`
+5. Set fees (`Tax`, `Broker`) and minimal margin
+6. Click `Scan`
+7. Sort by profit or margin columns
 
-- [[Station Trading]]
-- [[Regional Trade]]
-- [[Regional Trade Guide]]
-- [[Route Trading]]
-- [[Contract Scanner]]
-- [[Scam Detection]]
-- [[EVE SSO Login]]
-- [[War Tracker]]
+Next practical guide: [[Radius Scan Guide]]
+
+## 5) Choose Your Next Module
+
+- Want same-station trading: [[Station Trading]]
+- Want cross-region day-trade logic: [[Regional Trade]]
+- Want multi-hop hauling plans: [[Route Trading]]
+- Want contract flipping: [[Contract Scanner]]
+- Want industry planning/jobs: [[Industry Analysis]], [[Industry Jobs]]
+
+## 6) Optional Login (SSO)
+
+Without SSO, core scans still work.
+
+Login unlocks character-aware features:
+
+- skills and fee autofill
+- character orders/assets
+- structure market access (when character has ACL access)
+- corp dashboards/endpoints (with required roles)
+
+Setup instructions: [[EVE SSO Login]]
+
+## DEV BLOCK (WIP): Tauri Desktop Build
+
+Desktop packaging via Tauri is available for development workflows.
+
+Current practical path is Windows-oriented.
+
+Build desktop package:
+```powershell
+.\make.ps1 tauri
+```
+
+Run desktop in dev mode:
+```powershell
+.\make.ps1 tauri-dev
+```
+
+Notes:
+
+- This flow is considered development-oriented (WIP polish).
+- Requires local dev tooling for Tauri (Rust toolchain and platform prerequisites).
+- Web build + Go sidecar are prepared automatically by the script.
 
 ## Troubleshooting
 
-### Port in use
-
+Port already used:
 ```bash
 eve-flipper --port 8080
 ```
 
-### LAN access
-
+Allow LAN access:
 ```bash
 eve-flipper --host 0.0.0.0
 ```
 
-### ESI issues
+ESI health:
 
-Check ESI status: https://esi.evetech.net/status.json
+https://esi.evetech.net/status.json
+
+## Next Docs
+
+- [[Configuration]]
+- [[Radius Scan Guide]]
+- [[Station Trading Guide]]
+- [[Regional Trade Guide]]

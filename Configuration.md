@@ -1,346 +1,186 @@
 # Configuration
 
-EVE Flipper stores all settings in a local SQLite database. This page explains all configuration options and how to customize them.
+This page documents runtime settings, persistence, defaults, and safe deployment notes.
 
-## Default Settings
+Last reviewed: **March 4, 2026**
 
-On first run, EVE Flipper creates default configuration (`internal/config/config.go`):
+## Storage Model
 
-| Setting | Default | Description |
-|---------|---------|-------------|
-| **System Name** | *(empty)* | Home system |
-| **Cargo Capacity** | 5,000 m³ | Ship cargo |
-| **Buy Radius** | 5 jumps | Range to buy |
-| **Sell Radius** | 10 jumps | Range to sell |
-| **Min Margin** | 5% | Minimum profit % |
-| **Sales Tax** | 8% | Your sales tax rate |
-| **Broker Fee** | 0% | Global default for non-station scans |
-| **Split Trade Fees** | Off | Use separate buy/sell fees |
-| **Buy Sales Tax** | 0% | Used when split-fees mode is on |
-| **Sell Sales Tax** | 8% | Used when split-fees mode is on |
-| **Desktop Alerts** | On | At least one alert channel is always kept enabled |
+EVE Flipper uses two storage layers:
 
-## Changing Settings
+1. **SQLite (`flipper.db`)**
+   - backend config (`/api/config`)
+   - watchlist data
+   - scan history and cached scan results
+   - cache tables (orders/history)
+   - auth sessions
+2. **Browser `localStorage`**
+   - UI-only state (active tab, presets, some UX preferences)
+   - does not replace backend config
 
-### Via UI
+## Default Config (Backend)
 
-1. Navigate to any scan tab
-2. Adjust parameters in the form
-3. Click **"Scan"** — settings are saved automatically
+Defaults come from `internal/config/config.go` (`config.Default()`):
 
-### Via API
+| Key | Default |
+|---|---|
+| `cargo_capacity` | `5000` |
+| `buy_radius` | `5` |
+| `sell_radius` | `10` |
+| `min_margin` | `5` |
+| `sales_tax_percent` | `8` |
+| `broker_fee_percent` | `0` |
+| `split_trade_fees` | `false` |
+| `buy_broker_fee_percent` | `0` |
+| `sell_broker_fee_percent` | `0` |
+| `buy_sales_tax_percent` | `0` |
+| `sell_sales_tax_percent` | `8` |
+| `min_route_security` | `0.45` |
+| `avg_price_period` | `14` |
+| `purchase_demand_days` | `0.5` |
+| `source_regions` | `The Forge, Domain, Sinq Laison, Metropolis, Heimatar` |
+| `target_market_system` | `Jita` |
+| `alert_desktop` | `true` |
+
+## Config API
+
+Read current config:
 
 ```bash
-# Get current config
 curl http://127.0.0.1:13370/api/config
+```
 
-# Update config (partial update supported)
+Patch config (partial update):
+
+```bash
 curl -X POST http://127.0.0.1:13370/api/config \
   -H "Content-Type: application/json" \
-  -d '{"min_margin": 10, "cargo_capacity": 10000}'
+  -d '{"min_margin":10,"cargo_capacity":10000}'
 ```
 
-## Host and port
+Notes:
 
-By default the server binds to **127.0.0.1** (localhost only). To allow access from other devices — e.g. same LAN, Proxmox VM, or port forwarding — use the **`--host`** and **`--port`** flags:
+- `POST /api/config` is patch-like (only provided keys change).
+- Invalid values are clamped/sanitized server-side before save.
+
+## Validation and Clamps
+
+Key server-side bounds from `internal/api/server.go`:
+
+| Key | Clamp |
+|---|---|
+| `cargo_capacity` | `>= 0` |
+| `buy_radius` | `0..50` |
+| `sell_radius` | `0..50` |
+| `min_margin` | `0..100` |
+| `sales_tax_percent` | `0..100` |
+| `broker_fee_percent` | `0..100` |
+| `buy_broker_fee_percent` | `0..100` |
+| `sell_broker_fee_percent` | `0..100` |
+| `buy_sales_tax_percent` | `0..100` |
+| `sell_sales_tax_percent` | `0..100` |
+| `min_daily_volume` | `>= 0` |
+| `max_investment` | `>= 0` |
+| `min_item_profit` | `>= 0` |
+| `min_s2b_per_day` | `>= 0` |
+| `min_bfs_per_day` | `>= 0` |
+| `min_s2b_bfs_ratio` | `>= 0` |
+| `max_s2b_bfs_ratio` | `>= 0` |
+| `min_route_security` | `0..1` |
+| `avg_price_period` | `1..365` (fallback `14`) |
+| `min_period_roi` | `>= 0` |
+| `max_dos` | `>= 0` |
+| `min_demand_per_day` | `>= 0` |
+| `purchase_demand_days` | `>= 0` |
+| `shipping_cost_per_m3_jump` | `>= 0` |
+| `target_market_location_id` | `>= 0` |
+| `opacity` | `0..100` |
+
+Additional normalization:
+
+- `source_regions`: deduplicated, trimmed, capped to 32 values
+- `category_ids`: deduplicated positive ints, capped to 64 values
+- `ignored_system_ids`: normalized against loaded SDE system list (when available)
+- alert channels: at least one channel is kept enabled
+
+## Runtime Flags
+
+Backend flags:
 
 ```bash
-# Listen on all interfaces (LAN, VM, remote access)
-./eve-flipper-linux-amd64 --host 0.0.0.0 --port 13370
+./eve-flipper --host 127.0.0.1 --port 13370
 ```
 
-| Flag | Default | Description |
-|------|---------|-------------|
-| `--host` | `127.0.0.1` | Bind address. Use `0.0.0.0` to accept connections from any interface. |
-| `--port` | `13370` | HTTP server port. |
+| Flag | Default | Meaning |
+|---|---|---|
+| `--host` | `127.0.0.1` | bind address (`0.0.0.0` for LAN access) |
+| `--port` | `13370` | HTTP port |
 
-**Examples:**
-- Same machine only: `./eve-flipper` (default)
-- Access from LAN: `./eve-flipper --host 0.0.0.0` then open `http://<your-PC-IP>:13370`
-- Custom port: `./eve-flipper --port 8080`
+Examples:
 
-**Security:** If you expose the app (e.g. with port forwarding), ensure only trusted users can reach it. The default `127.0.0.1` is for local use only.
+- Local only: `./eve-flipper`
+- LAN access: `./eve-flipper --host 0.0.0.0`
+- Different port: `./eve-flipper --port 8080`
 
-## Fee Configuration
+## SSO Configuration (Source/Local Builds)
 
-### Sales Tax
+Official release builds may include injected SSO credentials at build time.
+For local/source builds, configure `.env` in repo root:
 
-Your effective sales tax rate after skills:
-
-| Skill Level | Tax Rate |
-|-------------|----------|
-| Accounting 0 | 8.0% |
-| Accounting 1 | 7.6% |
-| Accounting 2 | 7.2% |
-| Accounting 3 | 6.8% |
-| Accounting 4 | 6.4% |
-| Accounting 5 | 6.0% |
-
-**With Advanced Industry:**
-Additional -10% to -50% depending on level.
-
-### Broker Fee
-
-Your effective broker fee after skills and standings:
-
-| Base Fee | With Skills | With Standings |
-|----------|-------------|----------------|
-| 3.0% | 2.5% (Broker Relations V) | 1.5% - 2.0% |
-
-**Note:** Radius/Region/Route use global config fee values by default.
-Station Trading has its own UI defaults and supports split-fee mode per side.
-
-## Station Trading Filters
-
-Station Trading Pro has additional configuration options:
-
-### Profit Filters (Default: Expanded)
-
-| Setting | Default | Description |
-|---------|---------|-------------|
-| **Min Item Profit** | 0 | Minimum ISK per unit |
-| **Min Order Margin** | 5% | Minimum margin % |
-| **Min Demand/Day** | 1 | Daily buy volume |
-| **Min BfS/Day** | 0 | Daily buy-from-sell flow floor |
-| **Min Daily Volume** | 5 | Liquidity floor |
-
-### Risk Profile (Default: Collapsed)
-
-| Setting | Default | Description |
-|---------|---------|-------------|
-| **Avg Price Period** | 90 days | Historical analysis window |
-| **Min Period ROI** | 0% | Historical profitability |
-| **B v S Ratio Min** | 0 | Minimum buy/sell ratio |
-| **B v S Ratio Max** | 0 | Maximum buy/sell ratio |
-| **Max PVI** | 0 (off) | Maximum volatility |
-| **Max SDS** | 50 | Maximum scam score |
-
-### Price Limits (Default: Collapsed)
-
-| Setting | Default | Description |
-|---------|---------|-------------|
-| **Limit Buy to P.Low** | Off | Don't buy above historical low +10% |
-| **Flag Extreme Prices** | On | Mark unusual prices |
-
-## Theme System
-
-EVE Flipper supports full theme customization. See [[Theme System]] for details.
-
-- **Modes:** Dark, Light, Auto (follows OS preference)
-- **Palettes:** Multiple built-in palettes + custom palette editor
-- **Font Size:** XS, S, M, L, XL
-- **Persistence:** Theme preferences saved in localStorage
-
-Access via the palette icon in the top navigation bar.
-
-## Player Structures
-
-When logged in via [[EVE SSO Login]], you can include player-owned structures (Citadels, etc.) in Station Trading scans:
-
-- Toggle **"Include Structures"** in Station Trading
-- Structures are discovered via market orders in the region
-- Names resolved via ESI with `esi-universe.read_structures.v1` scope
-
-## Presets
-
-Presets let you save and load parameter configurations per tab. They are stored in your browser's `localStorage`.
-
-### How Presets Work
-
-- Each tab (Radius, Region, Station, Contracts, Route) has its own set of presets
-- Active preset selection persists across page reloads
-- Presets can be imported/exported as JSON files for sharing
-
-### Built-in Presets (Station Trading)
-
-| Preset | Description |
-|--------|-------------|
-| **Conservative** | Higher safety filters, lower risk |
-| **Normal** | Balanced settings for everyday use |
-| **Aggressive** | Lower thresholds, more results |
-
-### Custom Presets
-
-1. Adjust parameters to your liking
-2. Click the preset dropdown, then **"Save as preset"**
-3. Give it a name — done!
-
-### Import / Export
-
-- **Export** — Copy all presets for a tab as JSON to clipboard
-- **Import** — Paste JSON from clipboard (merged with existing)
-
-### Persistence
-
-| What | Where | Persists |
-|------|-------|----------|
-| Active tab | `localStorage` | Page reload |
-| Active preset per tab | `localStorage` | Page reload |
-| Preset definitions | `localStorage` | Page reload |
-
-## Database Location
-
-All data is stored in `flipper.db` in the working directory:
-
+```env
+ESI_CLIENT_ID=your-client-id
+ESI_CLIENT_SECRET=your-client-secret
+ESI_CALLBACK_URL=http://localhost:13370/api/auth/callback
 ```
+
+If `ESI_CLIENT_ID`/`ESI_CLIENT_SECRET` are missing, SSO stays disabled.
+
+Related page: [[EVE SSO Login]]
+
+## Presets and UI State
+
+Presets are tab-scoped and stored in browser `localStorage`.
+
+This means:
+
+- changing browser/profile can hide old presets
+- presets are user/browser specific
+- backend DB config and frontend presets are separate layers
+
+## Database Location and Backup
+
+Working directory typically contains:
+
+```text
 Eve-flipper/
-├── eve-flipper.exe
-├── flipper.db          ← SQLite database
-└── data/               ← SDE cache
+|- eve-flipper(.exe)
+|- flipper.db
+`- data/
 ```
 
-### Database Contents
+Backup:
 
-| Table | Purpose |
-|-------|---------|
-| `config` | Application settings |
-| `watchlist` | Tracked items and alert thresholds |
-| `alert_history` | Sent alert log |
-| `scan_history` | Scan parameters, timestamps, and results |
-| `flip_results` | Radius/Region result snapshots |
-| `station_results` | Station trading result snapshots |
-| `contract_results` | Contract scan snapshots |
-| `route_results` | Detailed route waypoints and hop data |
-| `station_cache` | Cached region orders |
-| `market_history` | Cached market history |
-| `auth_session` | Stored SSO sessions |
-| `demand_*` | War Tracker demand caches |
-
-### Backup
-
-To backup your configuration:
 ```bash
 cp flipper.db flipper.db.backup
 ```
 
-### Reset
+Reset full local state:
 
-To reset to defaults:
 ```bash
 rm flipper.db
-# Restart EVE Flipper — new database will be created
 ```
 
-## Command Line Options
+Then restart app to recreate DB with defaults.
 
-### Port
+## Security Notes
 
-Change the web server port:
+- Default bind is localhost only (`127.0.0.1`).
+- If exposed on network, apply your own perimeter controls (firewall/reverse proxy/TLS).
+- Keep `.env` secrets private and never commit them.
 
-```bash
-eve-flipper --port 8080
-```
+## Related Pages
 
-Default: `13370`
-
-### Help
-
-Show all options:
-
-```bash
-eve-flipper --help
-```
-
-## Environment Variables
-
-For development:
-
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `VITE_API_URL` | (same origin) | Backend URL for dev server |
-
-## EVE SSO Configuration
-
-SSO behavior depends on build:
-- Official release builds include injected client credentials
-- Local/source builds require `ESI_CLIENT_ID` and `ESI_CLIENT_SECRET` (and optionally `ESI_CALLBACK_URL`) via environment or `.env`
-
-### What SSO Provides
-
-When logged in, you get access to:
-- **Character Orders** — Your active market orders
-- **Wallet Balance** — Current ISK
-- **Skills** — Trading-related skills
-- **Transactions** — Buy/sell transaction history
-- **Portfolio P&L** — Profit & Loss analytics, risk assessment, optimizer
-- **Player Structures** — Access to Citadel/structure market data (`esi-universe.read_structures.v1` scope)
-- **Corporation Data** — Corp dashboard (requires Director roles)
-
-### Logging Out
-
-Click **"Logout"** in the character menu or call:
-```bash
-curl -X POST http://127.0.0.1:13370/api/auth/logout
-```
-
-## Recommended Scan Parameter Profiles
-
-These are practical scan parameter examples (not strict global config schema fields).
-
-### New Trader
-
-```json
-{
-  "cargo_capacity": 5000,
-  "buy_radius": 2,
-  "sell_radius": 3,
-  "min_margin": 10,
-  "sales_tax_percent": 8,
-  "min_daily_volume": 20
-}
-```
-
-### Experienced Hauler
-
-```json
-{
-  "cargo_capacity": 60000,
-  "buy_radius": 5,
-  "sell_radius": 10,
-  "min_margin": 5,
-  "sales_tax_percent": 6,
-  "min_daily_volume": 5
-}
-```
-
-### Station Trader
-
-```json
-{
-  "cargo_capacity": 1000,
-  "buy_radius": 0,
-  "sell_radius": 0,
-  "min_margin": 3,
-  "sales_tax_percent": 6,
-  "broker_fee_percent": 2
-}
-```
-
-## Troubleshooting
-
-### Settings not saving
-
-1. Check write permissions on directory
-2. Ensure `flipper.db` is not locked by another process
-3. Check disk space
-
-### Database corruption
-
-```bash
-# Backup and recreate
-mv flipper.db flipper.db.corrupted
-# Restart EVE Flipper
-```
-
-### Reset specific settings
-
-```bash
-curl -X POST http://127.0.0.1:13370/api/config \
-  -d '{"min_margin": 5}'  # Reset just this setting
-```
-
-## See Also
-
-- [[Getting Started]] — Initial setup
-- [[API Reference]] — Full API documentation
-- [[Building from Source]] — Development setup
+- [[Getting Started]]
+- [[Theme System]]
+- [[Building from Source]]
+- [[API Reference]]
