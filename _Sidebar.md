@@ -1,39 +1,46 @@
-### Getting Started
-- [[Home]]
-- [[Getting Started]]
-- [[Configuration]]
-- [[Theme System]]
+### 🚀 Start Here
+- ╭─ 🏠 [[Home]]
+- ├─ 📘 [[Getting Started]]
+- ├─ ⚙️ [[Configuration]]
+- ╰─ 🎨 [[Theme System]]
 
-### Trading Tools
-- [[Radius Scan]]
-- [[Radius Scan Guide]]
-- [[Station Trading]]
-- [[Station Trading Guide]]
-- [[Regional Trade]]
-- [[Regional Trade Guide]]
-- [[Contract Scanner]]
-- [[Route Trading]]
-- [[PLEX Dashboard]]
-- [[Industry Chain Optimizer]]
-- [[War Tracker]]
-- [[Execution Plan]]
-- [[Watchlist]]
+### 📈 Trading Modules
+- ↳ 🛰️ [[Radius Scan]]
+- ↳ 🏬 [[Station Trading]]
+- ↳ 🌐 [[Regional Trade]]
+- ↳ 📜 [[Contract Scanner]]
+- ↳ 🛣️ [[Route Trading]]
+- ↳ 💠 [[PLEX Dashboard]]
+- ↳ ⚔️ [[War Tracker]]
+- ↳ ⭐ [[Watchlist]]
+- ↳ 📝 [[Execution Plan]]
 
-### Character & Corp
-- [[EVE SSO Login]]
-- [[Character Popup]]
-- [[Corp Dashboard]]
+### 🏭 Industry
+- ╭─ 🏭 [[Industry Analysis]]
+- ├─ 🧪 [[Industry Jobs]]
+- ╰─ 🧱 [[Industry Chain Optimizer]]
 
-### Advanced
-- [[Metrics Reference]]
-- [[Scam Detection]]
-- [[Scan History]]
+### 🧭 Guides
+- ╭─ 🧭 [[Radius Scan Guide]]
+- ├─ 🧭 [[Station Trading Guide]]
+- ├─ 🧭 [[Regional Trade Guide]]
+- ╰─ 🧭 [[Industry Jobs Guide]]
 
-### Development
-- [[API Reference]]
-- [[Building from Source]]
+### 👤 Character & Corp
+- ╭─ 🔐 [[EVE SSO Login]]
+- ├─ 🧑 [[Character Popup]]
+- ╰─ 🏢 [[Corp Dashboard]]
 
-### Links
-- [Download](https://github.com/ilyaux/Eve-flipper/releases)
-- [Issues](https://github.com/ilyaux/Eve-flipper/issues)
-- [Source](https://github.com/ilyaux/Eve-flipper)
+### 🧠 Advanced
+- ╭─ 📊 [[Metrics Reference]]
+- ├─ 🛡️ [[Scam Detection]]
+- ╰─ 🕘 [[Scan History]]
+
+### 🛠️ Development
+- ╭─ 🔌 [[API Reference]]
+- ╰─ 🏗️ [[Building from Source]]
+
+### 🔗 Links
+- ╭─ ⬇️ [Download](https://github.com/ilyaux/Eve-flipper/releases)
+- ├─ 🐞 [Issues](https://github.com/ilyaux/Eve-flipper/issues)
+- ╰─ 💻 [Source](https://github.com/ilyaux/Eve-flipper)

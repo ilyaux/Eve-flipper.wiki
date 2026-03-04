@@ -36,7 +36,10 @@ EVE Flipper is a real-time market arbitrage scanner for EVE Online. It finds pro
 | [[Contract Scanner]] | Evaluate public contracts | Contract flippers |
 | [[Route Trading]] | Multi-hop trade routes | Efficient haulers |
 | [[PLEX Dashboard]] | PLEX market analysis, SP farming, technical indicators | PLEX traders |
-| [[Industry Chain Optimizer]] | Buy vs Build analysis | Manufacturers |
+| [[Industry Chain Optimizer]] | Industry hub page (analysis + jobs) | Manufacturers |
+| [[Industry Analysis]] | Buy-vs-build economics, tree, shopping list | Industrial analysts |
+| [[Industry Jobs]] | Projects, scheduler, blueprint gate, and operations ledger | Production planners |
+| [[Industry Jobs Guide]] | Step-by-step workflow for Jobs workspace | Builders & producers |
 | [[War Tracker]] | Hot zones, demand, region opportunities | War/conflict traders |
 | [[Execution Plan]] | Slippage, fill price, order book simulation | All traders |
 | [[Watchlist]] | Track items with alerts, search, import/export | All traders |
@@ -65,10 +68,12 @@ EVE Flipper is a real-time market arbitrage scanner for EVE Online. It finds pro
 - Competition indicators
 
 ### Industry Analysis
-- **[[Industry Chain Optimizer]]** — Compare "buy ready" vs "produce yourself"
+- **[[Industry Analysis]]** — Compare "buy ready" vs "produce yourself"
 - Material tree with buy/build decisions per component
 - Job cost calculations with system cost index
 - Shopping list generation with Execution Plan integration
+- **[[Industry Jobs]]** — Project planning, scheduler split, blueprint gate, and operations tracking
+- **[[Industry Jobs Guide]]** — Practical workflow from analysis to active jobs
 
 ### Character Integration
 - **[[EVE SSO Login]]** — View your orders, wallet, transactions, skills
