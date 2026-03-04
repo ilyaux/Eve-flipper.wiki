@@ -140,10 +140,64 @@ Response: NDJSON with `FlipResult[]`.
 
 ### POST /api/scan/multi-region
 
-Cross-region scan. Same base request as `/api/scan` plus optional:
+Raw cross-region scan (backend primitive). Same base request as `/api/scan` plus optional:
 - `target_region` (region name string, not ID)
+- `source_regions` (array of region names)
+- `target_market_system` / `target_market_location_id` (optional narrowing)
 
 Response: NDJSON with `FlipResult[]`.
+
+### POST /api/scan/regional-day
+
+Regional Trade endpoint (current "regional day trader" flow used by Region tab).
+
+This endpoint:
+- runs raw cross-region scan,
+- applies Regional Day Trader math/modeling,
+- returns flattened rows with `Day*` fields for Region table profile.
+
+Required fields:
+- `system_name`
+- `target_market_system`
+
+Commonly used fields:
+- `source_regions`
+- `target_market_location_id`
+- `buy_radius` (used when `source_regions` is empty)
+- `cargo_capacity`
+- `min_margin`
+- `sales_tax_percent`, `broker_fee_percent`
+- `split_trade_fees` and side-specific fee fields
+- `min_item_profit`
+- `min_period_roi`
+- `max_dos`
+- `min_demand_per_day`
+- `purchase_demand_days`
+- `avg_price_period`
+- `max_investment`
+- `shipping_cost_per_m3_jump`
+- `min_daily_volume`
+- `min_s2b_per_day`, `min_bfs_per_day`
+- `min_s2b_bfs_ratio`, `max_s2b_bfs_ratio`
+- `category_ids`
+- `sell_order_mode`
+- `include_structures`
+
+Response: NDJSON with result payload:
+
+```json
+{
+  "type": "result",
+  "data": [...],
+  "count": 1234,
+  "scan_id": 9876,
+  "cache_meta": {...},
+  "target_region_name": "The Forge",
+  "period_days": 14
+}
+```
+
+`data` rows are `FlipResult`-compatible and include Regional Trade metrics (`DayNowProfit`, `DayPeriodProfit`, `DayROIPeriod`, `DayTargetDOS`, `DayTradeScore`, etc.).
 
 ### POST /api/scan/contracts
 

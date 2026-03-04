@@ -48,5 +48,5 @@ Route details include per-hop buy/sell info, units, jumps, and actions:
 ## See Also
 
 - [[Radius Scan]]
-- [[Region Arbitrage]]
+- [[Regional Trade]]
 - [[Execution Plan]]

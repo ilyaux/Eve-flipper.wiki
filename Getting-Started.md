@@ -51,7 +51,8 @@ For same-station market making use [[Station Trading]].
 ## Next Steps
 
 - [[Station Trading]]
-- [[Region Arbitrage]]
+- [[Regional Trade]]
+- [[Regional Trade Guide]]
 - [[Route Trading]]
 - [[Contract Scanner]]
 - [[Scam Detection]]

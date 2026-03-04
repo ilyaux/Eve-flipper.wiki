@@ -1,173 +1,360 @@
 # Station Trading
 
-Station Trading is a strategy where you place **buy orders** and **sell orders** on the same station. You profit from the spread between the best buy price and the best sell price, minus broker fees and taxes.
+Station Trading scans same-location maker opportunities:
+- place buy orders at the bid side,
+- resell at the ask side,
+- rank by spread quality, liquidity, volatility, and manipulation risk.
 
-EVE Flipper's Station Trading Pro module provides EVE Guru-style analytics to help you find the most profitable opportunities while avoiding scams.
+It is not regional hauling. It is station/structure order-book trading.
 
-## How It Works
+If you need a practical setup walkthrough with examples, see:
+- [[Station Trading Guide]]
 
-1. You **place a buy order** at the highest current buy price + 0.01 ISK
-2. Someone sells to your order — you now own the item
-3. You **place a sell order** at the lowest current sell price - 0.01 ISK
-4. Someone buys from your order — you collect the profit
+---
 
-**Your profit** = Sell price - Buy price - Broker fees - Sales tax
+## How It Works (Backend)
 
-## Presets
+### 1) Entry Endpoint
 
-Station Trading supports **presets** — saved configurations that you can quickly switch between.
+- `POST /api/scan/station`
+- streamed response (NDJSON): progress events + final result payload
 
-| Preset | Description |
-|--------|-------------|
-| **Normal** | Balanced filters for everyday use |
-| **Aggressive** | Lower thresholds — more results, higher risk |
-| **Custom** | Create your own with any combination of filters |
+Core request supports:
+- scope: `system_name + radius`, or `station_id`, or `station_id=0 + region_id` (all stations in region)
+- fees: unified or split buy/sell fees
+- station filters and risk filters
+- optional `include_structures` + `structure_ids`
+- optional `ignored_system_ids`
 
-### Managing Presets
-- Click the **preset dropdown** above the parameters panel
-- **Create** — Set your filters, then "Save as preset"
-- **Apply** — Select a preset to instantly load its parameters
-- **Delete** — Remove presets you no longer need
-- **Import / Export** — Share presets as JSON files
+### 2) Scope Resolution
 
-Presets are **tab-aware** — Station Trading presets don't interfere with Radius or Region presets. Your active preset is remembered across page reloads.
+The server builds scan scope in three modes:
 
-## Using Station Trading Pro
+- radius mode:
+  - if `radius > 0` and `system_name` is set
+  - collects all systems within radius
+  - collects all NPC stations in those systems
+  - can include structures in allowed systems when structure scan is enabled
+- single station mode:
+  - `radius = 0` and `station_id > 0`
+  - scans only that location
+- all-stations mode:
+  - `radius = 0` and `station_id = 0`
+  - scans full region station universe
 
-### 1. Select a Station
+`ignored_system_ids` are applied before station set building.
 
-- Choose a specific station from the dropdown, or
-- Select "All stations" to scan the entire region, or
-- Set a **radius** to scan stations within N jumps
+### 3) Order Collection and Grouping
 
-**Tip:** Major trade hubs like Jita 4-4, Amarr VIII, Dodixie, Rens have the most volume.
+Engine fetches full regional orderbook (`order_type=all`) and groups orders by:
+- `locationID`
+- `typeID`
 
-### 2. Configure Filters
+Each group must have both:
+- buy orders
+- sell orders
 
-#### Profit Filters (expanded by default)
-| Filter | Description | Recommended |
-|--------|-------------|-------------|
-| **Min Profit/Unit** | Minimum ISK profit per item | 100,000+ for low effort |
-| **Min Daily Volume** | Filter out illiquid items | 5+ |
-| **Min Demand/Day** | Historical sales per day | 1+ |
+Rows with market-disabled types are removed early.
 
-#### Risk Profile (collapsed)
-| Filter | Description | Recommended |
-|--------|-------------|-------------|
-| **Period (days)** | Historical analysis window | 90 |
-| **Min Period ROI** | Minimum historical profitability | 15%+ |
-| **Max DRVI** | Maximum daily range volatility | 25% |
-| **Max SDS** | Maximum scam score | 50 |
+### 4) Base Maker Economics
 
-#### B v S & Limits (collapsed)
-| Filter | Description | Recommended |
-|--------|-------------|-------------|
-| **B v S Min** | Minimum buy/sell ratio | 0.5 |
-| **B v S Max** | Maximum buy/sell ratio | 2.0 |
-| **Limit Buy to P.Low** | Don't buy above historical low +10% | Optional |
-| **Flag Extreme Prices** | Mark unusual prices | Enabled |
+For each `(station, type)` group:
 
-### 3. Understanding Results
+- `BuyPrice` = highest buy order (best bid)
+- `SellPrice` = lowest sell order (best ask)
+- `Spread` = `SellPrice - BuyPrice`
 
-Results are sorted by **CTS (Composite Trading Score)** by default — a weighted score combining profitability, liquidity, and risk.
+Fee model uses normalized multipliers:
 
-#### Key Columns
-
-| Column | Description |
-|--------|-------------|
-| **CTS** | Overall quality score (0-100). Green = good, Red = risky |
-| **Profit/Unit** | ISK profit per single item after fees |
-| **Expected Profit/Unit** | Slippage-aware estimate from current book depth |
-| **Margin %** | Profit as percentage of investment |
-| **P.ROI %** | SpreadROI — realistic spread profitability (90 days) |
-| **Buy/Day** | Average daily volume (demand) |
-| **B v S** | Buy vs Sell ratio (>1 = more buyers) |
-| **D.O.S.** | Days of Supply (lower = faster turnover) |
-| **SDS** | Scam Detection Score (lower = safer) |
-
-> **Note:** Station scan has two backend caps for performance:
-> 1) enrichment working set cap (`5000`) and
-> 2) final returned rows cap (`1500`, top by CTS).
-
-#### Risk Indicators
-
-- 🚨 **Red flag** — High risk (SDS ≥ 50). The order may be a scam.
-- ⚠️ **Yellow flag** — Extreme price deviation from historical average.
-
-## Fee Calculation
-
-EVE Flipper supports two fee modes:
-
-1) **Unified fees** (`broker_fee` + `sales_tax_percent`)  
-2) **Split fees per side** (`buy_*` / `sell_*`) for more realistic maker modeling
-
-Unified default example:
-
-| Fee | Default | Description |
-|-----|---------|-------------|
-| **Broker Fee** | 3% | Charged when placing orders (both buy and sell) |
-| **Sales Tax** | 8% | Charged when your sell order fills |
-
-**Net Profit Formula:**
-```
-Sell Revenue = Sell Price × (1 - Sales Tax) × (1 - Broker Fee)
-Buy Cost = Buy Price × (1 + Broker Fee)
-Profit = Sell Revenue - Buy Cost
+```text
+buyCostMult = 1 + (buyBroker + buyTax)/100
+sellRevenueMult = 1 - (sellBroker + sellTax)/100
 ```
 
-When execution simulation is enabled, EVE Flipper also computes a slippage-aware expected path:
+Legacy unified mode maps to:
+- buy side: broker only
+- sell side: broker + sales tax
 
+Split mode uses explicit buy/sell broker and tax fields.
+
+Per-unit economics:
+
+```text
+effectiveBuy  = BuyPrice  * buyCostMult
+effectiveSell = SellPrice * sellRevenueMult
+ProfitPerUnit = effectiveSell - effectiveBuy
+MarginPercent = ProfitPerUnit / effectiveBuy * 100
 ```
-Expected Profit = (Expected Sell Price after tax) - (Expected Buy Price with fees)
+
+Early hard checks:
+- positive profit
+- `min_margin`
+- `min_item_profit` (pre-history pass)
+- sanity guard for absurd books (`bestBid < 1% of bestAsk`)
+
+### 5) Liquidity and Baseline Metrics
+
+Base row includes:
+- order counts and order volumes on both sides
+- `CapitalRequired` (cycle capital)
+- `OBDS`, `CI`
+- initial `NowROI` fallback from margin
+
+Important:
+- `TotalProfit` is later computed as full-book notional (`ProfitPerUnit * min(buyDepth, sellDepth)`), not daily expected PnL.
+
+### 6) Working-Set Caps
+
+Before history enrichment:
+- rows are proxy-ranked by a legitimacy-aware score:
+  - capped margin contribution
+  - min side depth
+  - order-count bonus
+- enrichment working set is capped to `5000` (`MaxUnlimitedResults`)
+
+After all filters and scoring:
+- final output is capped to top `1500` rows (`maxStationReturnedResults`)
+
+### 7) History Enrichment and Advanced Math
+
+History is fetched per unique `typeID` (deduplicated) in target region.
+
+If history is missing:
+- history-dependent fields are zeroed
+- row may still survive only if no history-dependent filters are active
+
+When history exists, pipeline computes:
+
+#### 7.1 Region-to-Station Flow Scaling
+
+Region flow baseline:
+- `regionFlowPerDay = avgDailyVolume(last 7 days)`
+
+Then scaled to station share:
+
+```text
+stationShare = (buyDepth + sellDepth) / fullRegionDepthByType
+flowPerDay   = regionFlowPerDay * clamp(stationShare, 0..1)
+DailyVolume  = round(flowPerDay)
 ```
 
-This helps distinguish theoretical spread from realistically executable spread.
+This avoids inflating non-hub stations with raw region totals.
 
-## Tips for Success
+#### 7.2 Side-Flow Split (S2B/BfS)
 
-### Do's
-- ✅ Focus on items with high **B v S Ratio** (>1.0 = more buyers than sellers)
-- ✅ Check **Daily Volume** — you want items that actually trade
-- ✅ Start with low **D.O.S.** items — your capital won't be locked for long
-- ✅ Use the **CTS score** to prioritize your research
+Engine estimates directional daily flow with mass-balance:
+- output always satisfies `S2B + BfS = totalFlow`
+- neutral fallback when directional signal is weak
+- one-sided book guards keep both sides non-zero
 
-### Don'ts
-- ❌ Don't trust items with **SDS ≥ 50** without manual verification
-- ❌ Avoid items with **PVI > 30%** — prices are too volatile
-- ❌ Skip items with **B v S < 0.3** — more sellers than buyers means competition
+Then computes:
+- `S2BPerDay`
+- `BfSPerDay`
+- `S2BBfSRatio`
 
-## Player Structures
+And legacy aliases:
+- `BuyUnitsPerDay`
+- `SellUnitsPerDay`
+- `BvSRatio`
 
-Station Trading supports **player-owned structures** (Citadels, Engineering Complexes, etc.) in addition to NPC stations:
+#### 7.3 Daily Share and Realizable Daily Profit
 
-- Toggle **"Include Structures"** to scan player structures alongside NPC stations
-- Requires [[EVE SSO Login]] — structures are discovered via your character's market orders in the region
-- Structure names are resolved via ESI with auth token
-- In radius/all-stations modes, structure scope is expanded to systems in scan scope (not only preloaded IDs)
-- When disabled, structure rows are excluded backend-side even if a structure station ID was selected earlier
+Side flows are converted to conservative per-player daily share using harmonic queue model:
+- deeper queue positions get less fill share than top-of-book
 
-> **Tip:** Major trade hubs like the Tranquility Trading Tower (TTT) in Perimeter are player structures. Enable this toggle to include them.
+Baseline:
 
-## Execution Plan Integration
+```text
+dailyShare = min(harmonicShare(S2B), harmonicShare(BfS))
+TheoreticalDailyProfit = ProfitPerUnit * dailyShare
+```
 
-Click the **📊** button on any result row to open the **Station Execution Calculator**:
+Execution-aware pass then attempts safe profitable quantity from live depth.
 
-- Limit order fill simulation at current bid/ask
-- Broker fee and sales tax applied to profit calculation
-- When history is available: Kyle's λ (linear impact), η (sqrt impact), n* (TWAP slices)
-- Execution request uses the row's own region/system identifiers in multi-region radius scans
+If safe execution evidence exists:
+- updates expected buy/sell prices
+- computes `ExpectedProfit`, `RealProfit`, `RealMarginPercent`
+- `NowROI` becomes execution-aware
+- `DailyProfit` uses realizable execution result
 
-See [[Execution Plan]] for details.
+If no execution evidence:
+- fallback realizability factor uses confidence + competition penalty
+- `DailyProfit` stays conservative and never exceeds theoretical maker baseline
 
-## Undercut Monitor
+#### 7.4 Risk and Quality Metrics
 
-If you're logged in ([[EVE SSO Login]]), your **active orders** are compared to station results. Click an order on the [[Character Popup]] to see:
-- Your position (#1, #2, etc.)
-- Competitors at each price level
-- Suggested penny-undercut price
+- `VWAP` (30d volume-weighted price)
+- `PVI` field stores DRVI (daily range volatility index, 30d)
+- `PeriodROI` = median daily intraday spread ROI over selected period
+- `SDS` (scam detection score)
+- `CTS` (composite score, 0..100)
+- confidence score/label (`low|medium|high`)
+- risk flags (`IsHighRiskFlag`, `IsExtremePriceFlag`)
 
-## See Also
+### 8) Post-History Filters
 
-- [[Metrics Reference]] — Detailed explanation of all metrics
-- [[Scam Detection]] — How SDS identifies risky orders
-- [[Character Popup]] — Undercut Monitor and P&L
+After enrichment, engine applies final filters:
+
+- history-required guard when any history-dependent filter is active
+- `min_margin` (execution-aware margin if available)
+- `min_item_profit` (execution-aware when available)
+- `min_daily_volume`
+- `min_s2b_per_day` (or legacy alias `min_demand_per_day`)
+- `min_bfs_per_day`
+- `min_period_roi`
+- ratio bounds (`bvs_ratio_min`, `bvs_ratio_max`) against `S2BBfSRatio`
+- `max_pvi`
+- `max_sds`
+- `limit_buy_to_price_low`:
+  - drop if `BuyPrice > PriceLow * 1.1`
+
+Final sort is by `CTS` descending.
+
+---
+
+## Frontend Behavior (Station Trading Tab)
+
+### Scan Scope UI
+
+The tab supports:
+- system selection
+- station selection (`All stations` or exact location)
+- station radius (`0..50`)
+- optional system blacklist button (`ignored_system_ids`)
+
+Scope behavior:
+- `radius > 0`: radius scan
+- `radius = 0` + specific station: single-station scan
+- `radius = 0` + `All stations`: region-wide station scan
+
+### Structures Toggle
+
+If logged in, user can enable `Include Structures`.
+
+Frontend behavior:
+- loads structure list for selected system/region
+- in single-station mode, scan remains strict to selected row
+- in radius/all-scopes, structures can be included via `structure_ids` and server-side allowed-system expansion
+
+Private or inaccessible structures are skipped if names cannot be resolved.
+
+### Filters and Profiles
+
+Main filters:
+- `min_margin`
+- `min_daily_volume`
+- `min_item_profit`
+
+Advanced filters:
+- `min_s2b_per_day`
+- `min_bfs_per_day`
+- `avg_price_period`
+- `min_period_roi`
+- `bvs_ratio_min/max`
+- `max_pvi`
+- `max_sds`
+- `limit_buy_to_price_low`
+- `flag_extreme_prices`
+- `cts_profile` (`balanced|aggressive|defensive`)
+
+Fee modes:
+- unified fees
+- split buy/sell fees
+
+### Presets
+
+Built-in station presets:
+- conservative
+- normal
+- aggressive
+
+Custom presets are tab-scoped (`station`) and saved in local storage through the shared preset system.
+
+### Auto-Refresh and Cache
+
+Station tab has:
+- auto-refresh toggle
+- cache badge (fresh/stale countdown)
+- cache reboot action
+
+Auto-refresh logic:
+- checks every 15 seconds
+- rescans only when cache expiry is reached
+- has per-snapshot cooldown (90 seconds) to avoid loop spam
+
+Server returns `cache_meta` with:
+- revision
+- last refresh time
+- next expiry time
+- ttl bounds
+- stale flag
+
+### Results UX
+
+Table behavior:
+- default ranking by `CTS`
+- manual column sort
+- pagination (100 rows/page)
+- hidden-row states (`done` / `ignored`) persisted via station trade state API
+- watchlist actions
+- quick in-game actions (open market / set waypoint)
+- execution calculator drawer per row
+
+Dev-only operator panel exists in development builds and is not part of regular user flow.
+
+---
+
+## Practical Usage Flow
+
+1. Set system and scope mode (single station, all stations, or radius).
+2. Start with `normal` preset.
+3. Enable structures only when needed and logged in.
+4. Tighten risk filters (`max_sds`, `max_pvi`, `min_period_roi`) if you get noisy results.
+5. Prioritize rows with:
+   - strong `CTS`
+   - healthy `S2B/BfS`
+   - low `SDS`
+   - realistic `DailyProfit`
+6. Validate row in execution calculator before committing large capital.
+
+---
+
+## API Request Example
+
+```json
+{
+  "system_name": "Jita",
+  "radius": 5,
+  "min_margin": 5,
+  "sales_tax_percent": 8,
+  "broker_fee": 3,
+  "split_trade_fees": false,
+  "min_daily_volume": 5,
+  "min_item_profit": 0,
+  "min_s2b_per_day": 1,
+  "min_bfs_per_day": 0,
+  "avg_price_period": 90,
+  "min_period_roi": 0,
+  "bvs_ratio_min": 0,
+  "bvs_ratio_max": 0,
+  "max_pvi": 0,
+  "max_sds": 50,
+  "limit_buy_to_price_low": false,
+  "flag_extreme_prices": true,
+  "include_structures": false
+}
+```
+
+Response stream:
+- progress lines during scan
+- final `result` with rows + `cache_meta`
+
+---
+
+## Related
+
+- [[Execution-Plan]]
+- [[Metrics-Reference]]
+- [[Scam-Detection]]
+- [[EVE-SSO-Login]]
+- [[API-Reference]]

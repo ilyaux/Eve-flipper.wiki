@@ -28,8 +28,11 @@ EVE Flipper is a real-time market arbitrage scanner for EVE Online. It finds pro
 | Tool | Description | Best For |
 |------|-------------|----------|
 | [[Radius Scan]] | Find flips within jump radius | Haulers, beginners |
+| [[Radius Scan Guide]] | Step-by-step setup, examples, and troubleshooting for Radius Scan | Flipper users |
 | [[Station Trading]] | Same-station buy/sell orders | Station traders |
-| [[Region Arbitrage]] | Cross-region price differences | Long-haul traders |
+| [[Station Trading Guide]] | Step-by-step setup, examples, and troubleshooting for Station Trading | Station traders |
+| [[Regional Trade]] | Cross-region day-trader flow with target marketplace and demand-based sizing | Long-haul traders |
+| [[Regional Trade Guide]] | Step-by-step setup, examples, and troubleshooting for Regional Trade | Regional traders |
 | [[Contract Scanner]] | Evaluate public contracts | Contract flippers |
 | [[Route Trading]] | Multi-hop trade routes | Efficient haulers |
 | [[PLEX Dashboard]] | PLEX market analysis, SP farming, technical indicators | PLEX traders |
@@ -132,7 +135,7 @@ EVE Flipper is a real-time market arbitrage scanner for EVE Online. It finds pro
 5. Try the **PLEX+ Dashboard** for PLEX trading insights
 
 ### Advanced
-1. Master **Region Arbitrage** for big profits
+1. Master **Regional Trade** for big profits
 2. Use **Contract Scanner** for unique opportunities
 3. Check **War Tracker** for conflict-zone trading
 4. Use **Execution Plan** to optimize large orders

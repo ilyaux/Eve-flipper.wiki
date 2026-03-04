@@ -46,10 +46,10 @@ No-supply regions can be shown as "no competition" opportunities.
 1. Open War Tracker tab.
 2. Load or refresh data.
 3. Open a region card for detailed opportunities.
-4. Use "Find Arbitrage in Region" to jump into [[Region Arbitrage]] with `target_region` prefilled.
+4. Use "Find Arbitrage in Region" to jump into [[Regional Trade]] with `target_region` prefilled.
 
 ## See Also
 
-- [[Region Arbitrage]]
+- [[Regional Trade]]
 - [[Route Trading]]
 - [[Scam Detection]]

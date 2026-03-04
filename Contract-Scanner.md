@@ -96,4 +96,4 @@ The scanner drops contracts when:
 
 - [[Scam Detection]]
 - [[Execution Plan]]
-- [[Region Arbitrage]]
+- [[Regional Trade]]
