@@ -9,6 +9,7 @@ It is not regional hauling. It is station/structure order-book trading.
 
 If you need a practical setup walkthrough with examples, see:
 - [[Station Trading Guide]]
+- [[Station AI Chat]] (alpha assistant docs)
 
 ---
 

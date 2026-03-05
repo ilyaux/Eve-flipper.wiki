@@ -4,6 +4,7 @@ This page is a practical "how to use it" guide for the **Station Trading** tab.
 
 For implementation details, formulas, and API behavior, see:
 - [[Station Trading]]
+- [[Station AI Chat]] (alpha)
 
 ---
 
@@ -217,6 +218,7 @@ Tighten in this order:
 ## Related Pages
 
 - [[Station Trading]]
+- [[Station AI Chat]]
 - [[Radius Scan]]
 - [[Execution Plan]]
 - [[Scam Detection]]

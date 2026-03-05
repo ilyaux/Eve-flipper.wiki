@@ -7,6 +7,7 @@
 ### 📈 Trading Modules
 - 🛰️ [[Radius Scan]]
 - 🏬 [[Station Trading]]
+- 🤖 [[Station AI Chat]]
 - 🌐 [[Regional Trade]]
 - 📜 [[Contract Scanner]]
 - 🛣️ [[Route Trading]]
